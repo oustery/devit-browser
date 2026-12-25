@@ -38,13 +38,13 @@ jobs:
           test -d "$sdk_root/build-tools/35.0.0"
       - uses: gradle/actions/setup-gradle@v4
       - name: Unit tests
-        run: ./gradlew :ad-filter:test :app:testDebugUnitTest --no-daemon
+        run: bash scripts/ci_gradle.sh unit :ad-filter:test :app:testDebugUnitTest
       - name: Lint
         if: ${{ !cancelled() && steps.sdk.outcome == 'success' }}
-        run: ./gradlew :app:lintDebug --no-daemon
+        run: bash scripts/ci_gradle.sh lint :app:lintDebug
       - name: Assemble debug APK
         if: ${{ !cancelled() && steps.sdk.outcome == 'success' }}
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: bash scripts/ci_gradle.sh assemble :app:assembleDebug
       - name: Upload reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -53,6 +53,7 @@ jobs:
           path: |
             app/build/reports/
             ad-filter/build/reports/
+            ${{ runner.temp }}/devsurf-gradle-*.log
           if-no-files-found: ignore
       - name: Upload debug APK
         if: ${{ success() }}
