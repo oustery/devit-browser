@@ -100,6 +100,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
     val count by vm.manager.tabs.collectAsState()
     val menu by vm.menu.collectAsState()
     val devOpen by vm.devtools.open.collectAsState()
+    // Zoom dialog state is hoisted here so it survives the menu closing (close(action) runs after setMenu(false)).
+    var zoomDialog by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.surface) {
         Column {
@@ -124,12 +126,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
                 }
                 Box {
                     DevSurfIconButton(Icons.Filled.MoreVert, stringResource(R.string.common_more), { vm.setMenu(!menu) }, selected = menu)
-                    BrowserDropdownMenu(vm, menu)
+                    // Only composed while the menu is open: a permanently-composed DropdownMenu kept
+                    // re-measuring ~25 rows on every page-load state change (blocked URLs, loading),
+                    // which is a constant main-thread tax and made opening feel janky.
+                    if (menu) BrowserDropdownMenu(vm, menu, onZoom = { zoomDialog = true })
                 }
             }
             if (!WebViewUrlResolver.isHome(url)) ToolbarShortcuts(vm)
         }
     }
+    if (zoomDialog) TextZoomDialog(vm) { zoomDialog = false }
 }
 
 @Composable fun ToolbarShortcuts(vm: AppViewModel) { val shortcuts = vm.settings.shortcuts.split(',').filter { it.isNotBlank() }; if (shortcuts.isEmpty()) return; Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { shortcuts.take(7).forEach { key -> val icon = when (key) { "back" -> Icons.AutoMirrored.Filled.ArrowBack; "forward" -> Icons.AutoMirrored.Filled.ArrowForward; "refresh" -> Icons.Filled.Refresh; "find" -> Icons.Filled.FindInPage; "share" -> Icons.Filled.Share; "save" -> Icons.Filled.Download; else -> Icons.Filled.Terminal }; IconButton({ shortcutAction(vm, key) }, Modifier.size(34.dp)) { Icon(icon, S("menu_$key"), Modifier.size(18.dp)) } } } }

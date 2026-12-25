@@ -83,16 +83,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
         ScrollableTabRow(tab, edgePadding = 12.dp, containerColor = colors.surface, contentColor = colors.primary) {
             listOf("Cookies", "localStorage", "sessionStorage").forEachIndexed { index, label -> Tab(tab == index, { tab = index }, text = { Text(label, maxLines = 1, fontFamily = if (index == 0) FontFamily.Default else FontFamily.Monospace) }) }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Public, null, tint = colors.primary, modifier = Modifier.size(20.dp))
-            Text(origin.ifBlank { stringResource(R.string.pt_storage_origin) }, Modifier.weight(1f).padding(start = 8.dp), color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton({ refresh() }, Modifier.size(34.dp)) { Icon(Icons.Filled.Refresh, stringResource(R.string.pt_storage_refresh), tint = colors.onSurfaceVariant) }
-        }
-        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp), placeholder = { Text(stringResource(R.string.common_search)) }, leadingIcon = { Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant) }, singleLine = true, shape = RoundedCornerShape(14.dp), colors = devSurfFieldColors())
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("// ${if (tab == 0) "cookies" else if (tab == 1) "localStorage" else "sessionStorage"}", Modifier.weight(1f), color = colors.onSurfaceVariant, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelLarge)
-            Text(visible.size.toString(), color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+        // Single compact header row: origin + entry count + add + refresh + menu. The old layout
+        // spent two full rows on the origin and the actions, leaving the entry list (the actual
+        // scrollable area) a couple of dozen pixels tall inside the DevTools sheet.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Public, null, tint = colors.primary, modifier = Modifier.size(18.dp))
+            Text(origin.ifBlank { stringResource(R.string.pt_storage_origin) }, Modifier.weight(1f).padding(start = 6.dp), color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(visible.size.toString(), Modifier.padding(horizontal = 2.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
             IconButton({ if (tab > 0 && origin.isNotBlank()) editor = "" to "" }, Modifier.size(34.dp), enabled = tab > 0 && origin.isNotBlank()) { Icon(Icons.Filled.Add, stringResource(R.string.pt_storage_add), tint = if (tab > 0 && origin.isNotBlank()) colors.primary else colors.onSurfaceVariant.copy(alpha = .45f)) }
+            IconButton({ refresh() }, Modifier.size(34.dp)) { Icon(Icons.Filled.Refresh, stringResource(R.string.pt_storage_refresh), tint = colors.onSurfaceVariant) }
             Box {
                 IconButton({ menu = true }, Modifier.size(34.dp)) { Icon(Icons.Filled.MoreVert, stringResource(R.string.common_options), tint = colors.onSurfaceVariant) }
                 DropdownMenu(menu, { menu = false }, shape = RoundedCornerShape(16.dp), containerColor = colors.surface) {
@@ -101,6 +100,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
                 }
             }
         }
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp), placeholder = { Text(stringResource(R.string.common_search)) }, leadingIcon = { Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant) }, singleLine = true, shape = RoundedCornerShape(14.dp), colors = devSurfFieldColors(), textStyle = MaterialTheme.typography.bodyMedium)
         if (tab == 0 && visible.isNotEmpty()) Text(stringResource(R.string.pt_storage_limited), Modifier.padding(horizontal = 12.dp, vertical = 2.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             items(visible.entries.toList(), key = { it.key }) { (key, value) ->

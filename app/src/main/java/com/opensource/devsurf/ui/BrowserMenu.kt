@@ -66,7 +66,7 @@ import com.opensource.devsurf.vm.DialogState
 import com.opensource.devsurf.vm.Overlay
 import kotlinx.coroutines.flow.MutableStateFlow
 
-@Composable fun BrowserDropdownMenu(vm: AppViewModel, expanded: Boolean) {
+@Composable fun BrowserDropdownMenu(vm: AppViewModel, expanded: Boolean, onZoom: () -> Unit) {
     val state = vm.manager.state()
     val loading by (state?.loading ?: remember { MutableStateFlow(false) }).collectAsState()
     val blocked by (state?.blockedUrls ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
@@ -74,7 +74,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
     val desktop = desktopOverride ?: vm.settings.isDesktopMode
     val wv = vm.manager.current()
     val eruda = wv?.erudaOn == true
-    var zoom by remember { mutableStateOf(false) }
     val menuScroll = rememberScrollState()
     val colors = MaterialTheme.colorScheme
     fun close(action: () -> Unit) { vm.setMenu(false); action() }
@@ -103,7 +102,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
         val quick = listOf(
             MenuAction(stringResource(R.string.menu_share), Icons.Filled.Share) { vm.share(state?.observableUrl?.value ?: "") },
             MenuAction(stringResource(R.string.menu_find), Icons.Filled.FindInPage) { vm.devtools.setFind(true) },
-            MenuAction(stringResource(R.string.settings_text_zoom), Icons.Filled.TextFields) { zoom = true },
+            MenuAction(stringResource(R.string.settings_text_zoom), Icons.Filled.TextFields) { onZoom() },
             MenuAction(stringResource(R.string.common_screenshot), Icons.Filled.PhotoCamera) { vm.openOverlay(Overlay.SavePage) },
             MenuAction(stringResource(R.string.menu_print), Icons.Filled.Print) { vm.openOverlay(Overlay.SavePage) },
             MenuAction(stringResource(R.string.menu_history), Icons.Filled.History) { vm.openOverlay(Overlay.History) },
@@ -131,7 +130,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
         MenuRow(Icons.Filled.Download, stringResource(R.string.menu_download)) { close { vm.openOverlay(Overlay.SavePage) } }
         MenuRow(Icons.Filled.ExitToApp, stringResource(R.string.menu_exit)) { close { vm.pushDialog(DialogState("exit", accept = { android.os.Process.killProcess(android.os.Process.myPid()) })) } }
     }
-    if (zoom) TextZoomDialog(vm) { zoom = false }
 }
 
 private data class MenuAction(val label: String, val icon: ImageVector, val selected: Boolean = false, val action: () -> Unit)
