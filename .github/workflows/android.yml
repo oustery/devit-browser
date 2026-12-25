@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Validate resources
+        run: python3 scripts/check_resources.py
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

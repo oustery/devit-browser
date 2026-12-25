@@ -1877,7 +1877,8 @@ for key in list(entries):
 
 def write(folder, index):
     path = base / folder / 'strings.xml'; path.parent.mkdir(parents=True, exist_ok=True)
-    root = ET.Element('resources')
+    ET.register_namespace('tools', 'http://schemas.android.com/tools')
+    root = ET.Element('resources', {'{http://schemas.android.com/tools}ignore': 'MissingTranslation'} if index == 0 else {})
     for key, value in entries.items():
         text = value[index].replace("'", "\\'").replace('"', '\\"')
         ET.SubElement(root, 'string', name=key).text = text
