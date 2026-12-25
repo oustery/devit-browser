@@ -68,6 +68,16 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
+
+// Robolectric downloads its android-all jars at test runtime through its own fetcher, which
+// hits Maven Central rate limits (HTTP 429) and fails CI non-deterministically. Point the
+// fetcher at the Aliyun mirror of Central instead; it is reachable from both local and CI.
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://maven.aliyun.com/repository/public")
+    systemProperty("robolectric.dependency.repo.id", "aliyun-public")
+}
+
     lint { abortOnError = true; warningsAsErrors = false; disable += setOf("NewApi", "ObsoleteSdkInt", "SetJavaScriptEnabled", "TrustAllX509TrustManager", "HardcodedText", "UnusedResources") }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }
@@ -112,4 +122,10 @@ dependencies {
     implementation(libs.documentfile)
     implementation(libs.startup)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.compose.uitest)
+    testImplementation(libs.compose.uitest.manifest)
+    testImplementation(libs.coroutines.android)
 }

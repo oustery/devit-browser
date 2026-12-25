@@ -58,7 +58,12 @@ class ProxyInterceptor(private val context: Context, private val settings: AppSe
     }
     fun html(url: String): String? = synchronized(htmlCache) { htmlCache[url] }
     private fun cacheHtml(url: String, source: String?) { synchronized(htmlCache) { if (source == null) htmlCache.remove(url) else htmlCache[url] = source.take(BrowserConstants.MAX_BODY_CHARS) } }
-    fun intercept(request: WebResourceRequest, documentUrl: String?, tab: String): WebResourceResponse? {
+    /** Runs on a WebView thread: any uncaught exception here kills the whole process,
+     *  so the entire body is guarded and fails open (WebView loads the resource natively). */
+    fun intercept(request: WebResourceRequest, documentUrl: String?, tab: String): WebResourceResponse? = try {
+        interceptBody(request, documentUrl, tab)
+    } catch (e: Throwable) { android.util.Log.w("DevSurf", "Request interception failed for ${request.url}", e); null }
+    private fun interceptBody(request: WebResourceRequest, documentUrl: String?, tab: String): WebResourceResponse? {
         adFilter.setCustomEnabled(settings.isCustomFilterEnabled); val url = request.url.toString(); val main = request.isForMainFrame; val type = if (main) RequestType.DOCUMENT else type(request.requestHeaders["Sec-Fetch-Dest"] ?: request.requestHeaders["sec-fetch-dest"], url); val method = request.method.uppercase(java.util.Locale.ROOT); val document = if (main) url else documentUrl ?: url
         if (settings.isAdBlockEnabledForUrl(document) && adFilter.shouldIntercept(FilterRequest(url, method, request.requestHeaders), document, type)) { bus.emit(BrowserEvent.Network(tab, NetworkRequest(ids.getAndDecrement(), url = url, method = method, type = type.name.lowercase(), status = 0, failed = true, errorMessage = "blocked", tab = tab))); return empty() }
         if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return null

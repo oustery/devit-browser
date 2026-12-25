@@ -3,7 +3,7 @@ pluginManagement {
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories { google(); mavenCentral() }
+    repositories { maven("https://maven.aliyun.com/repository/public"); google(); mavenCentral() }
 }
 rootProject.name = "DevSurf"
 include(":app", ":ad-filter")
