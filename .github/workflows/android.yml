@@ -1,0 +1,66 @@
+name: Android
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate resources
+        run: python3 scripts/check_resources.py
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify Android SDK
+        id: sdk
+        shell: bash
+        run: |
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          if [ -d "$sdk_root/platforms/android-36" ] && [ -d "$sdk_root/build-tools/35.0.0" ]; then exit 0; fi
+          manager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$manager" ]; then manager="$(command -v sdkmanager || true)"; fi
+          if [ -z "$manager" ]; then echo 'Android sdkmanager not found' >&2; exit 1; fi
+          if [ ! -d "$sdk_root/platforms/android-36" ] || [ ! -d "$sdk_root/build-tools/35.0.0" ]; then
+            yes | "$manager" --licenses >/dev/null || true
+            "$manager" "platforms;android-36" "build-tools;35.0.0"
+          fi
+          test -d "$sdk_root/platforms/android-36"
+          test -d "$sdk_root/build-tools/35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests
+        run: bash scripts/ci_gradle.sh unit :ad-filter:test :app:testDebugUnitTest
+      - name: Lint
+        if: ${{ !cancelled() && steps.sdk.outcome == 'success' }}
+        run: bash scripts/ci_gradle.sh lint :app:lintDebug
+      - name: Assemble debug APK
+        if: ${{ !cancelled() && steps.sdk.outcome == 'success' }}
+        run: bash scripts/ci_gradle.sh assemble :app:assembleDebug
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: |
+            app/build/reports/
+            ad-filter/build/reports/
+            ${{ runner.temp }}/devsurf-gradle-*.log
+          if-no-files-found: ignore
+      - name: Upload debug APK
+        if: ${{ success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: devsurf-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
