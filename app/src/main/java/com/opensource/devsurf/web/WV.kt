@@ -34,7 +34,7 @@ class WV(context: Context, val tagId: String, val settings: AppSettings, val bus
     private var defaultUserAgent: String? = null
     private val jsIds = AtomicLong(1)
     init {
-        setBackgroundColor(0xFF121212.toInt())
+        setBackgroundColor(0xFF25282D.toInt())
         addJavascriptInterface(BrowserBridge(), "DevSurfBrowser")
         addJavascriptInterface(HomeBridge(), "DevSurfHome")
         addJavascriptInterface(ClipboardBridge(), "DevSurfClipboard")

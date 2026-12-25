@@ -478,6 +478,7 @@ suggestion_search_engine|Search engine|Поисковая система
 suggestion_enter_url|Enter a URL or search term|Введите URL или поисковый запрос
 home_title|DevSurf Home|Главная DevSurf
 home_search|Search the web|Поиск в интернете
+home_search_short|Search…|Поиск…
 home_pinned|Pinned sites|Закреплённые сайты
 home_pin|Pin site|Закрепить сайт
 home_unpin|Unpin site|Открепить сайт
@@ -488,6 +489,13 @@ home_tip_terminal|Terminal → DevTools|Терминал → DevTools
 home_tip_elements|Pick an element to inspect it|Выберите элемент для исследования
 home_tip_injector|Injector auto-runs your scripts|Инжектор запускает скрипты автоматически
 home_footer|Built for curious developers.|Создано для любознательных разработчиков.
+home_tagline|Explore, inspect, browse.|Исследуйте, отслеживайте, просматривайте.
+home_privacy|Everything stays on this device|Все данные остаются на устройстве
+home_quick_console|Console|Консоль
+home_quick_network|Network|Сеть
+home_quick_elements|Elements|Элементы
+home_quick_injector|Injector|Инжектор
+home_history_all|All|Все
 home_empty_history|Your recent visits will appear here|Здесь появятся последние посещения
 home_engine|Search engine|Поисковая система
 home_pinned_empty|Pin your favorite sites here|Закрепите любимые сайты здесь
@@ -705,6 +713,7 @@ settings_about_github|GitHub|GitHub
 settings_about_website|Website|Веб-сайт
 settings_about_contact|Contact|Связаться
 settings_about_report|Report a bug|Сообщить об ошибке
+settings_about_report_hint|Share diagnostics with the developer|Поделиться диагностикой с разработчиком
 settings_about_license|License: Apache-2.0|Лицензия: Apache-2.0
 settings_about_oss|Open source|Открытый исходный код
 settings_about_no_repo|Repository URL is not configured|URL репозитория не настроен
@@ -862,6 +871,10 @@ devtools_console|Console|Консоль
 devtools_network|Network|Сеть
 devtools_elements|Elements|Элементы
 devtools_injector|JS Injector|JS-инжектор
+devtools_storage|Storage|Хранилище
+devtools_dom_tree|DOM tree|Дерево DOM
+devtools_elements_refresh_hint|Refresh to inspect the current page.|Обновите, чтобы исследовать текущую страницу.
+devtools_network_summary|%1$d requests · %2$s|Запросов: %1$d · %2$s
 devtools_resize|Drag to resize|Перетащите для изменения размера
 devtools_opacity|Opacity|Прозрачность
 devtools_clear|Clear|Очистить
