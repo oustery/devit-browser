@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -50,7 +51,7 @@ class ApiClient(private val context: Context, private val repository: ToolsRepos
     suspend fun send(request: ApiRequest, options: ApiOptions = ApiOptions(), form: List<FormPart> = emptyList(), progress: (String, Int) -> Unit = { _, _ -> }): ApiResponse = withContext(Dispatchers.IO) {
         val start = System.currentTimeMillis(); progress("Connecting", 0); val builder = base.newBuilder().followRedirects(options.followRedirects).followSslRedirects(options.followRedirects).connectTimeout(options.connect.toLong(), TimeUnit.SECONDS).readTimeout(options.read.toLong(), TimeUnit.SECONDS).writeTimeout(options.write.toLong(), TimeUnit.SECONDS).callTimeout(options.overall.toLong(), TimeUnit.SECONDS).cookieJar(if (options.useCookies) cookieJar else CookieJar.NO_COOKIES)
         if (!options.verifyTls) { val trust = object : X509TrustManager { override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = Unit; override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) = Unit; override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray() }; val ssl = SSLContext.getInstance("TLS"); ssl.init(null, arrayOf<TrustManager>(trust), SecureRandom()); builder.sslSocketFactory(ssl.socketFactory, trust).hostnameVerifier { _, _ -> true } }
-        val client = builder.build(); val url = runCatching { HttpUrl.get(request.url) }.getOrNull() ?: return@withContext ApiResponse(error = "Invalid URL")
+        val client = builder.build(); val url = request.url.toHttpUrlOrNull() ?: return@withContext ApiResponse(error = "Invalid URL")
         val target = url.newBuilder().apply { request.params.filter { it.key.isNotBlank() }.forEach { (k,v) -> addQueryParameter(k,v) } }.build()
         val req = Request.Builder().url(target); request.headers.forEach { (k,v) -> if (k.isNotBlank()) req.header(k,v) }; if (!options.decompress && request.headers.keys.none { it.equals("Accept-Encoding", true) }) req.header("Accept-Encoding", "gzip")
         if (request.auth?.startsWith("Basic ") == true) req.header("Authorization", request.auth); if (request.auth?.startsWith("Bearer ") == true) req.header("Authorization", request.auth)
