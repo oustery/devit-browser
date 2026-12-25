@@ -69,6 +69,22 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     testOptions { unitTests { isIncludeAndroidResources = true } }
+
+// Robolectric normally downloads its android-all jars from Maven Central at test runtime:
+// an uncached, non-deterministic fetch that breaks CI when the CDN rate-limits. Resolve the
+// exact artifact through Gradle (cached, retried) and run Robolectric offline from build/.
+val robolectricJars by configurations.creating
+dependencies {
+    robolectricJars("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricJars("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+}
+val stageRobolectricJars by tasks.registering(Copy::class) { from(robolectricJars); into(layout.buildDirectory.dir("robolectric-jars")) }
+tasks.withType<Test>().configureEach {
+    dependsOn(stageRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.path)
+}
+
     lint { abortOnError = true; warningsAsErrors = false; disable += setOf("NewApi", "ObsoleteSdkInt", "SetJavaScriptEnabled", "TrustAllX509TrustManager", "HardcodedText", "UnusedResources") }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }
