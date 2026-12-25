@@ -373,6 +373,7 @@
     <string name="suggestion_placeholder">Поиск или ввод URL</string>
     <string name="suggestion_search_engine">Поисковая система</string>
     <string name="suggestion_enter_url">Введите URL или поисковый запрос</string>
+    <string name="suggestion_clipboard">Ссылка скопирована</string>
     <string name="home_title">Главная DevSurf</string>
     <string name="home_search">Поиск в интернете</string>
     <string name="home_search_short">Поиск…</string>
@@ -449,6 +450,7 @@
     <string name="page_not_secure">Не защищено</string>
     <string name="page_error_title">Не удалось загрузить страницу</string>
     <string name="page_error_hint">Потяните для обновления или нажмите «Повторить»</string>
+    <string name="page_renderer_retry">Нажмите «Повторить», чтобы снова открыть страницу.</string>
     <string name="page_error_original">Исходный URL: %1$s</string>
     <string name="page_ssl_title">Ваше соединение не защищено</string>
     <string name="page_ssl_details">Подробности сертификата</string>

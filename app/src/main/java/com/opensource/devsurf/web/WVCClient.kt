@@ -16,7 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class WVCClient(private val wv: WV, private val settings: AppSettings, private val bus: BrowserBus, private val repository: BrowserRepository, private val openWindow: (WebViewTransport) -> Boolean, private val progress: (Int) -> Unit, private val title: (String) -> Unit, private val fullscreen: (View?, WebChromeClient.CustomViewCallback?) -> Unit) : WebChromeClient() {
+class WVCClient(private val wv: WV, private val settings: AppSettings, private val bus: BrowserBus, private val repository: BrowserRepository, private val openWindow: (WebViewTransport) -> Boolean, private val progress: (Int) -> Unit, private val title: (String) -> Unit, private val fullscreen: (View?, WebChromeClient.CustomViewCallback?) -> Unit, private val closeWindow: () -> Unit) : WebChromeClient() {
     private val scope = CoroutineScope(Dispatchers.Main)
     override fun onProgressChanged(view: WebView, newProgress: Int) { progress(newProgress) }
     override fun onReceivedTitle(view: WebView, title: String) { title(title) }
@@ -28,7 +28,8 @@ class WVCClient(private val wv: WV, private val settings: AppSettings, private v
     override fun onShowFileChooser(view: WebView, filePathCallback: ValueCallback<Array<Uri>>, fileChooserParams: FileChooserParams): Boolean { bus.emit(BrowserEvent.FileChooser(wv.tagId, filePathCallback, fileChooserParams)); return true }
     override fun onShowCustomView(view: View, callback: CustomViewCallback) { fullscreen(view, callback) }
     override fun onHideCustomView() { fullscreen(null, null) }
-    override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message): Boolean { if (!settings.isJsCanOpenWindows) { bus.emit(BrowserEvent.Toast("common_popup_blocked")); return false }; val transport = resultMsg.obj as? WebViewTransport ?: return false; val opened = openWindow(transport); if (opened) resultMsg.sendToTarget(); return opened }
+    override fun onCloseWindow(window: WebView) { if (window === wv) closeWindow() }
+    override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message): Boolean { if (wv.disposed || !settings.isJsCanOpenWindows) { if (!wv.disposed) bus.emit(BrowserEvent.Toast("common_popup_blocked")); return false }; val transport = resultMsg.obj as? WebViewTransport ?: return false; val opened = openWindow(transport); if (opened) resultMsg.sendToTarget(); return opened }
     override fun onPermissionRequest(request: PermissionRequest) { val origin = request.origin.toString(); val names = request.resources.toList(); scope.launch { val decisions = names.map { repository.permission(origin, it)?.decision }; if (decisions.all { it == "allow" }) request.grant(request.resources) else if (decisions.any { it == "deny" }) request.deny() else bus.emit(BrowserEvent.Permission(wv.tagId, origin, names, request)) } }
     override fun onPermissionRequestCanceled(request: PermissionRequest) { runCatching { request.deny() } }
     override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) { scope.launch { val d = repository.permission(origin, "location")?.decision; if (d == "allow") callback.invoke(origin, true, true) else if (d == "deny") callback.invoke(origin, false, true) else bus.emit(BrowserEvent.Geolocation(wv.tagId, origin, callback)) } }

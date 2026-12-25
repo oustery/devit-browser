@@ -1,8 +1,12 @@
 package com.opensource.devsurf.web
 
 import com.opensource.devsurf.core.NetworkRequest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 
 sealed interface BrowserEvent {
     data class Console(val tab: String, val level: String, val message: String) : BrowserEvent
@@ -30,7 +34,12 @@ sealed interface BrowserEvent {
     data class Error(val tab: String, val url: String, val description: String) : BrowserEvent
 }
 class BrowserBus {
-    private val _events = MutableSharedFlow<BrowserEvent>(extraBufferCapacity = 64)
+    private val _events = MutableSharedFlow<BrowserEvent>(extraBufferCapacity = 256)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val events = _events.asSharedFlow()
-    fun emit(event: BrowserEvent) { _events.tryEmit(event) }
+    fun emit(event: BrowserEvent) {
+        if (!_events.tryEmit(event) && event !is BrowserEvent.Network && event !is BrowserEvent.Console) {
+            scope.launch { _events.emit(event) }
+        }
+    }
 }
