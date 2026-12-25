@@ -1,0 +1,66 @@
+package com.opensource.devsurf.web
+
+import com.opensource.devsurf.core.Json
+
+interface DevToolsJsProvider {
+    fun getConsoleInterceptor(): String
+    fun getNetworkInterceptor(): String
+    fun getDomTreeSerializer(): String
+    fun getDomTreeSubtree(path: String): String
+    fun getDomSearchPaths(query: String): String
+    fun getPickNodeAt(x: Int, y: Int, scale: Float): String
+    fun getEnableElementPicker(): String
+    fun getDisableElementPicker(): String
+    fun getCssSelector(id: String): String
+    fun getNodeStylesSnapshot(path: String): String
+    fun getOuterHtml(path: String): String
+    fun setOuterHtml(path: String, html: String): String
+    fun setInlineStyle(path: String, declaration: String): String
+    fun toggleCssDeclaration(path: String, property: String, value: String, enabled: Boolean, important: Boolean = false): String
+    fun deleteNode(path: String): String
+    fun hideNode(path: String): String
+    fun unhideNode(path: String): String
+    fun highlightNode(path: String): String
+    fun scrollToNode(path: String): String
+    fun getFindInPageSearch(text: String): String
+    fun getFindInPageNext(): String
+    fun getFindInPagePrevious(): String
+    fun getFindInPageClear(): String
+}
+
+object JsProvider : DevToolsJsProvider {
+    private const val BASE = """(function(){if(window.__devsurf)return window.__devsurf;var d={};d.node=function(p){if(!p||p==='0')return document.documentElement;var n=document.documentElement;String(p).split('.').slice(1).forEach(function(i){if(n)n=n.children[Number(i)]});return n};d.path=function(n){var a=[];while(n&&n!==document.documentElement){var p=n.parentElement;if(!p)break;a.unshift(Array.prototype.indexOf.call(p.children,n));n=p}a.unshift(0);return a.join('.')};d.serialize=function(n,p,depth,max,children){if(!n)return null;var a={};for(var i=0;i<n.attributes.length;i++)a[n.attributes[i].name]=n.attributes[i].value;var c=[];if(depth>0)for(var j=0;j<Math.min(n.children.length,children);j++)c.push(d.serialize(n.children[j],p+'.'+j,depth-1,max,children));return {id:p,tag:n.tagName.toLowerCase(),text:n.children.length? '':(n.textContent||'').slice(0,500),attributes:a,children:c,childCount:n.children.length}};d.css=function(n){if(!n)return '';if(n.id)return '#'+CSS.escape(n.id);var s=n.tagName.toLowerCase();if(n.classList&&n.classList.length)s+='.'+Array.from(n.classList).slice(0,3).map(function(c){return CSS.escape(c)}).join('.');var p=n.parentElement;if(p){var same=Array.from(p.children).filter(function(x){return x.tagName===n.tagName});if(same.length>1)s+=':nth-of-type('+(same.indexOf(n)+1)+')';if(p!==document.documentElement)s=d.css(p)+'>'+s}return s};d.find=function(){var m=document.querySelectorAll('mark[data-devsurf-find]');return m};d.clear=function(){d.find().forEach(function(n){n.replaceWith(document.createTextNode(n.textContent))});d.matches=[];d.index=0};d.matches=[];d.index=0;d.report=function(){if(window.DevSurfBrowser)window.DevSurfBrowser.receiveFind(d.index+1,d.matches.length)};window.__devsurf=d;return d})();"""
+    private fun js(code: String) = "(function(){var d=$BASE;$code})();"
+    private fun q(value: String) = Json.quote(value)
+    override fun getConsoleInterceptor() = """(function(){if(window.__devsurfConsole)return;window.__devsurfConsole=true;var send=function(l,a){try{var m=Array.prototype.map.call(a,function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' ');if(window.DevSurfBrowser)window.DevSurfBrowser.receiveConsoleMessage(l,m)}catch(e){}};['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){send(k,arguments);if(o)o.apply(console,arguments)}});window.addEventListener('error',function(e){send('error',[e.message+' at '+e.filename+':'+e.lineno])});window.addEventListener('unhandledrejection',function(e){send('error',[String(e.reason)])});})();"""
+    override fun getNetworkInterceptor() = """(function(){if(window.__devsurfNetwork)return;window.__devsurfNetwork=true;var id=0;function send(x){try{if(window.DevSurfBrowser)window.DevSurfBrowser.receiveNetworkRequest(JSON.stringify(x))}catch(e){}};var f=window.fetch;if(f)window.fetch=function(i,o){var u=typeof i==='string'?i:i.url;var m=(o&&o.method)||(i&&i.method)||'GET';var t=Date.now();var n=++id;var h={};try{new Headers((o&&o.headers)||(i&&i.headers)||{}).forEach(function(v,k){h[k]=v})}catch(e){};var b=(o&&o.body)||'';send({id:n,timestamp:t,url:u,method:m,type:'fetch',initiator:'fetch',reqHeaders:h,reqBody:String(b)});return f.apply(this,arguments).then(function(r){var z={};r.headers.forEach(function(v,k){z[k]=v});send({id:n,timestamp:t,url:u,method:m,status:r.status,statusText:r.statusText,type:'fetch',initiator:'fetch',duration:Date.now()-t,respHeaders:z,fromCache:false});return r},function(e){send({id:n,timestamp:t,url:u,method:m,failed:true,errorMessage:String(e),duration:Date.now()-t,initiator:'fetch'});throw e})};var X=XMLHttpRequest.prototype;var op=X.open,se=X.send,sh=X.setRequestHeader;X.open=function(m,u){this.__ds={method:m,url:u,id:++id,headers:{},timestamp:Date.now()};return op.apply(this,arguments)};X.setRequestHeader=function(k,v){if(this.__ds)this.__ds.headers[k]=v;return sh.apply(this,arguments)};X.send=function(b){var x=this.__ds;if(x){x.reqBody=b?String(b):'';send({id:x.id,timestamp:x.timestamp,url:x.url,method:x.method,type:'xhr',initiator:'xhr',reqHeaders:x.headers,reqBody:x.reqBody});this.addEventListener('loadend',function(){var h={};this.getAllResponseHeaders().split('\r\n').forEach(function(l){var p=l.indexOf(':');if(p>0)h[l.slice(0,p)]=l.slice(p+1).trim()});send({id:x.id,timestamp:x.timestamp,url:x.url,method:x.method,status:this.status,statusText:this.statusText,type:'xhr',initiator:'xhr',duration:Date.now()-x.timestamp,respHeaders:h,respBody:this.responseType===''||this.responseType==='text'?String(this.responseText||'').slice(0,200000):'',size:this.responseText?this.responseText.length:0})})}return se.apply(this,arguments)};var W=window.WebSocket;if(W){window.WebSocket=new Proxy(W,{construct:function(T,a){var w=Reflect.construct(T,a);var u=String(a[0]);var q=[];var flush=function(){if(q.length&&window.DevSurfSockets){window.DevSurfSockets.receiveFrames(JSON.stringify(q));q=[]}};var push=function(direction,data){q.push({url:u,direction:direction,data:String(data).slice(0,200000),timestamp:Date.now()});if(q.length>=20)flush()};var s=w.send;w.send=function(v){push('sent',v);return s.apply(w,arguments)};w.addEventListener('message',function(e){push('received',e.data)});w.addEventListener('close',flush);setInterval(flush,500);return w}})}})();"""
+    override fun getDomTreeSerializer() = js("if(window.DevSurfBrowser)window.DevSurfBrowser.receiveDOMTree(JSON.stringify(d.serialize(document.documentElement,'0',16,16,250)));return true;")
+    override fun getDomTreeSubtree(path: String) = js("var n=d.node(${q(path)});if(window.DevSurfBrowser)window.DevSurfBrowser.receiveDOMTree(JSON.stringify(d.serialize(n,${q(path)},40,40,1000)));return true;")
+    override fun getDomSearchPaths(query: String) = js("var a=[];try{document.querySelectorAll(${q(query)}).forEach(function(n){a.push(d.path(n))})}catch(e){}return JSON.stringify(a);")
+    override fun getPickNodeAt(x: Int, y: Int, scale: Float) = js("var n=document.elementFromPoint($x/$scale,$y/$scale);if(n&&window.DevSurfBrowser)window.DevSurfBrowser.receivePickedNode(d.path(n));return n?d.path(n):'';")
+    override fun getEnableElementPicker() = js("if(window.__devsurfPick)return;window.__devsurfPick=true;d.pick=function(e){e.preventDefault();e.stopPropagation();var n=e.target;if(window.DevSurfBrowser)window.DevSurfBrowser.receivePickedNode(d.path(n));n.style.outline='2px solid #6ee7b7'};document.addEventListener('click',d.pick,true);return true;")
+    override fun getDisableElementPicker() = js("document.removeEventListener('click',d.pick,true);window.__devsurfPick=false;return true;")
+    override fun getCssSelector(id: String) = js("return d.css(d.node(${q(id)}));")
+    override fun getNodeStylesSnapshot(path: String) = js("var n=d.node(${q(path)});if(!n)return '{}';var c=getComputedStyle(n);var a={};['display','position','color','backgroundColor','fontSize','width','height','margin','padding'].forEach(function(k){a[k]=c[k]});var rules=[];try{for(var s of document.styleSheets){try{for(var r of s.cssRules){if(r.selectorText&&n.matches(r.selectorText))rules.push(r.cssText)}}catch(e){}}}catch(e){}return JSON.stringify({computed:a,inline:n.style.cssText,rules:rules});")
+    override fun getOuterHtml(path: String) = js("var n=d.node(${q(path)});return n?n.outerHTML:'';")
+    override fun setOuterHtml(path: String, html: String) = js("var n=d.node(${q(path)});if(n)n.outerHTML=${q(html)};return true;")
+    override fun setInlineStyle(path: String, declaration: String) = js("var n=d.node(${q(path)});if(n)n.style.cssText=${q(declaration)};return true;")
+    override fun toggleCssDeclaration(path: String, property: String, value: String, enabled: Boolean, important: Boolean) = js("var n=d.node(${q(path)});if(n){if($enabled)n.style.setProperty(${q(property)},${q(value)},${q(if (important) "important" else "")});else n.style.removeProperty(${q(property)})}return true;")
+    override fun deleteNode(path: String) = js("var n=d.node(${q(path)});if(n)n.remove();return true;")
+    override fun hideNode(path: String) = js("var n=d.node(${q(path)});if(n)n.style.setProperty('display','none','important');return true;")
+    override fun unhideNode(path: String) = js("var n=d.node(${q(path)});if(n)n.style.removeProperty('display');return true;")
+    override fun highlightNode(path: String) = js("var n=d.node(${q(path)});if(n){n.style.outline='2px solid #6ee7b7';n.style.outlineOffset='2px';setTimeout(function(){n.style.outline=''},2000)}return true;")
+    override fun scrollToNode(path: String) = js("var n=d.node(${q(path)});if(n)n.scrollIntoView({block:'center',behavior:'smooth'});return true;")
+    override fun getFindInPageSearch(text: String) = js("d.clear();var t=${q(text)};if(!t){d.report();return true}var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var n;var list=[];while(n=w.nextNode()){if(n.nodeValue.toLowerCase().indexOf(t.toLowerCase())>=0&&n.parentElement&&!['SCRIPT','STYLE','NOSCRIPT'].includes(n.parentElement.tagName))list.push(n)}list.forEach(function(n){var re=new RegExp(t.replace(/[^a-zA-Z0-9]/g,function(c){return '\\\\'+c}),'ig');var f=document.createDocumentFragment();var s=n.nodeValue;var m;var last=0;while((m=re.exec(s))!==null){f.appendChild(document.createTextNode(s.slice(last,m.index)));var mark=document.createElement('mark');mark.setAttribute('data-devsurf-find','1');mark.textContent=m[0];f.appendChild(mark);last=m.index+m[0].length}f.appendChild(document.createTextNode(s.slice(last)));n.parentNode.replaceChild(f,n)});d.matches=Array.from(d.find());d.index=0;if(d.matches[0])d.matches[0].scrollIntoView({block:'center'});d.report();return true;")
+    override fun getFindInPageNext() = js("if(d.matches.length){d.index=(d.index+1)%d.matches.length;d.matches[d.index].scrollIntoView({block:'center'});d.report()}return true;")
+    override fun getFindInPagePrevious() = js("if(d.matches.length){d.index=(d.index-1+d.matches.length)%d.matches.length;d.matches[d.index].scrollIntoView({block:'center'});d.report()}return true;")
+    override fun getFindInPageClear() = js("d.clear();d.report();return true;")
+    fun storage(action: String, kind: String, key: String = "", value: String = ""): String = js("try{var s=$kind;var a=${q(action)};if(a==='get')return JSON.stringify(Object.fromEntries(Object.keys(s).map(function(k){return [k,s.getItem(k)]})));if(a==='set')s.setItem(${q(key)},${q(value)});if(a==='remove')s.removeItem(${q(key)});if(a==='clear')s.clear();return '{}'}catch(e){return JSON.stringify({error:String(e)})}")
+    fun domHtml() = "document.documentElement.outerHTML"
+    fun canonical() = "(function(){var c=document.querySelector('link[rel=canonical]');var o=document.querySelector('meta[property=\"og:url\"]');return c?c.href:o?o.content:''})()"
+    fun copySelection() = "(function(){var s=window.getSelection?String(window.getSelection()):'';if(window.DevSurfClipboard)window.DevSurfClipboard.copySelectionOnly(s);return s})()"
+    fun bypassCopy() = "(function(){var s=document.createElement('style');s.textContent='*{-webkit-user-select:text!important;user-select:text!important}';document.head.appendChild(s);['copy','cut','contextmenu','selectstart'].forEach(function(e){document.addEventListener(e,function(x){x.stopImmediatePropagation()},true)});})();"
+    fun media(action: String) = "(function(){document.querySelectorAll('audio,video').forEach(function(m){if('${action}'==='play')m.play();else if('${action}'==='pause')m.pause();else if('${action}'==='next')m.currentTime=Math.min(m.duration||0,m.currentTime+10);else if('${action}'==='previous')m.currentTime=Math.max(0,m.currentTime-10)});})();"
+    fun screenshotGeometry() = "(function(){return JSON.stringify({width:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),height:Math.max(document.documentElement.scrollHeight,document.body.scrollHeight),viewport:window.innerHeight,scale:window.devicePixelRatio||1})})()"
+    fun scrollTo(y: Int) = "window.scrollTo(0,$y);true;"
+}
