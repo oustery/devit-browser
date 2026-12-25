@@ -942,7 +942,6 @@
     <string name="pt_network_resume">Продолжить</string>
     <string name="pt_network_paused">Захват приостановлен</string>
     <string name="pt_network_clear">Очистить</string>
-    <string name="pt_network_filters">Фильтры</string>
     <string name="pt_network_host">Хост</string>
     <string name="pt_network_method">Метод</string>
     <string name="pt_network_status">Статус</string>

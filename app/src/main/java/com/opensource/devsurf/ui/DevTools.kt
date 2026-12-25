@@ -31,9 +31,11 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
@@ -73,9 +75,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.opensource.devsurf.R
 import com.opensource.devsurf.core.CurlCodec
@@ -170,14 +175,19 @@ import kotlinx.coroutines.launch
             IconButton({ d.clearConsole(active) }, Modifier.size(34.dp)) { Icon(Icons.Filled.Delete, stringResource(R.string.devtools_clear), tint = colors.error, modifier = Modifier.size(20.dp)) }
             listOf("error" to R.string.devtools_console_errors, "warn" to R.string.devtools_console_warnings, "info" to R.string.devtools_console_info, "log" to R.string.devtools_console_logs).forEach { (key, label) ->
                 val tint = when (key) { "error" -> colors.error; "warn" -> DevSurfColors.Warning; "info" -> DevSurfColors.Info; else -> colors.onSurfaceVariant }
-                DevToolFilter(stringResource(label), key in filters, tint) { d.toggleFilter(key) }
+                DevToolFilter(stringResource(label), key in filters, tint, messages[active].orEmpty().count { it.level == key && !it.user }) { d.toggleFilter(key) }
             }
         }
         HorizontalDivider(color = colors.outline.copy(alpha = .3f))
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
-            items(messages[active].orEmpty().filter { it.user || it.level in filters }, key = { it.id }) { m ->
+            val activeMessages = messages[active].orEmpty()
+            val counts = listOf("error", "warn", "info", "log").associateWith { key -> activeMessages.count { it.level == key && !it.user } }
+            items(activeMessages.filter { it.user || it.level in filters }, key = { it.id }) { m ->
                 val color = when (m.level) { "error" -> colors.error; "warn" -> DevSurfColors.Warning; "user" -> colors.primary; else -> colors.onSurface }
-                Text(m.message, color = color, fontFamily = FontFamily.Monospace, modifier = Modifier.fillMaxWidth().clickable { d.selectConsole(m) }.padding(vertical = 6.dp))
+                Row(Modifier.fillMaxWidth().clickable { d.selectConsole(m) }.padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                    Text(m.message, color = color, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f).padding(top = 6.dp))
+                    IconButton({ vm.manager.current()?.copy(m.message) }, Modifier.size(28.dp)) { Icon(AppIcons.copy, stringResource(R.string.common_copy), tint = colors.onSurfaceVariant, modifier = Modifier.size(14.dp)) }
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -191,12 +201,7 @@ import kotlinx.coroutines.launch
     if (detail != null) ConfirmationDialog(stringResource(R.string.devtools_console_details), detail!!.message, confirm = stringResource(R.string.common_copy), onConfirm = { vm.manager.current()?.copy(detail!!.message); d.selectConsole(null) }, onDismiss = { d.selectConsole(null) })
 }
 
-@Composable private fun DevToolFilter(label: String, selected: Boolean, tint: Color, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(Modifier.height(30.dp).clickable(onClick = onClick), shape = RoundedCornerShape(8.dp), color = if (selected) tint.copy(alpha = .18f) else colors.surfaceVariant, border = BorderStroke(1.dp, if (selected) tint.copy(alpha = .85f) else colors.outline.copy(alpha = .7f))) {
-        Box(Modifier.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) { Text(label, color = if (selected) tint else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
-    }
-}
+@Composable private fun DevToolFilter(label: String, selected: Boolean, tint: Color, count: Int = 0, onClick: () -> Unit) = DevSurfChip(label, tint, selected, onClick, trailing = if (count > 0) count.toString() else null)
 
 @Composable fun NetworkScreen(vm: AppViewModel) {
     val d = vm.devtools; val active by vm.manager.active.collectAsState(); val requests by d.network.collectAsState(); val query by d.networkQuery.collectAsState(); val cached by d.networkCached.collectAsState(); val detail by d.detail.collectAsState()
@@ -238,8 +243,8 @@ import kotlinx.coroutines.launch
             if (request.fromCache) Text(stringResource(R.string.devtools_network_from_cache), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             if (request.initiator == "webview") Text(stringResource(R.string.devtools_network_metadata), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
-        Text(request.method, Modifier.width(48.dp), color = colors.primary, style = MaterialTheme.typography.labelSmall)
-        Text(if (request.status == 0) "—" else request.status.toString(), Modifier.width(42.dp), color = if (request.status >= 400) colors.error else colors.onSurface, style = MaterialTheme.typography.labelSmall)
+        Text(request.method, Modifier.width(48.dp), color = devSurfMethodColor(request.method), style = MaterialTheme.typography.labelSmall)
+        Text(if (request.status == 0) "—" else request.status.toString(), Modifier.width(42.dp), color = devSurfStatusColor(request.status), style = MaterialTheme.typography.labelSmall)
         Text(request.type, Modifier.width(42.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(formatBytes(request.size), Modifier.width(60.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1)
         Text("${request.duration} ms", Modifier.width(48.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1)
@@ -280,11 +285,31 @@ import kotlinx.coroutines.launch
                 Text(stringResource(R.string.devtools_elements_refresh_hint), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         } else Row(Modifier.weight(1f)) {
-            LazyColumn(Modifier.weight(1f).fillMaxHeight()) {
+            LazyColumn(Modifier.weight(1.2f).fillMaxHeight()) {
                 items(rows, key = { it.node.id + if (it.closing) "/close" else "" }) { row ->
+                    val tagColor = if (selected == row.node.id) colors.primary else DevSurfColors.SyntaxTag
                     Row(Modifier.fillMaxWidth().clickable { if (row.node.children.isNotEmpty() || row.node.childCount > 0) d.toggleExpanded(row.node.id); d.selectNode(row.node.id) }.background(if (selected == row.node.id) colors.primary.copy(alpha = .12f) else Color.Transparent).padding(start = (row.depth * 10).dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (row.closing) "</${row.node.tag}>" else "<${row.node.tag}>", color = if (selected == row.node.id) colors.primary else colors.onSurface, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                        if (row.node.text.isNotBlank()) Text(row.node.text.take(30), Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+                        // DS.C.Syntax: chevron + syntax-highlighted tag/attrs/values like the reference tree.
+                        Box(Modifier.width(16.dp)) { if ((row.node.children.isNotEmpty() || row.node.childCount > 0) && !row.closing) Icon(if (row.open) Icons.Filled.KeyboardArrowDown else Icons.Filled.ChevronRight, null, Modifier.size(14.dp), tint = DevSurfColors.SyntaxPunct) }
+                        Text(buildAnnotatedString {
+                            if (row.closing) {
+                                withStyle(SpanStyle(DevSurfColors.SyntaxPunct)) { append("</") }
+                                withStyle(SpanStyle(tagColor)) { append(row.node.tag) }
+                                withStyle(SpanStyle(DevSurfColors.SyntaxPunct)) { append(">") }
+                            } else {
+                                withStyle(SpanStyle(DevSurfColors.SyntaxPunct)) { append("<") }
+                                withStyle(SpanStyle(tagColor)) { append(row.node.tag) }
+                                row.node.attributes.forEach { (k, v) ->
+                                    withStyle(SpanStyle(DevSurfColors.SyntaxPunct)) { append(" ") }
+                                    withStyle(SpanStyle(DevSurfColors.SyntaxAttr)) { append(k) }
+                                    withStyle(SpanStyle(DevSurfColors.SyntaxPunct)) { append("=\"") }
+                                    withStyle(SpanStyle(DevSurfColors.SyntaxValue)) { append(v) }
+                                    withStyle(SpanStyle(DevSurfColors.SyntaxPunct)) { append("\"") }
+                                }
+                                withStyle(SpanStyle(DevSurfColors.SyntaxPunct)) { append(">") }
+                            }
+                        }, modifier = Modifier.weight(1f, fill = false), color = colors.onSurface, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (row.node.text.isNotBlank()) Text(row.node.text.take(30), Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
