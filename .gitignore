@@ -9,4 +9,9 @@ local.properties
 .DS_Store
 *.apk
 *.aab
+*.jks
+*.keystore
+*.p12
+/dist/
 .kotlin/
+__pycache__/

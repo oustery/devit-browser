@@ -1,3 +1,5 @@
+import com.android.build.api.variant.FilterConfiguration
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,6 +8,26 @@ plugins {
 }
 
 val devSurfApplicationId = "com.opensource.devsurf"
+val releaseVersionName = System.getenv("VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "1.0.0"
+val releaseVersionParts = releaseVersionName.split('.')
+require(releaseVersionParts.size == 3 && releaseVersionParts.all { it.matches(Regex("0|[1-9][0-9]{0,2}")) }) {
+    "VERSION_NAME must have the form MAJOR.MINOR.PATCH (components 0-999, no leading zeros)"
+}
+val (major, minor, patch) = releaseVersionParts.map(String::toInt)
+val releaseVersionCode = System.getenv("VERSION_CODE")?.let {
+    it.toIntOrNull() ?: error("VERSION_CODE must be an integer")
+} ?: (major * 1_000_000 + minor * 1_000 + patch + 1)
+require(releaseVersionCode in 1..209_999_999) { "VERSION_CODE exceeds the Android versionCode range" }
+val releaseSigning = listOf(
+    System.getenv("ANDROID_KEYSTORE_PATH"),
+    System.getenv("ANDROID_KEYSTORE_PASSWORD"),
+    System.getenv("ANDROID_KEY_ALIAS"),
+    System.getenv("ANDROID_KEY_PASSWORD")
+)
+val hasReleaseSigning = releaseSigning.all { !it.isNullOrBlank() }
+require(hasReleaseSigning || releaseSigning.all { it.isNullOrBlank() }) {
+    "Set ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD together"
+}
 
 android {
     namespace = devSurfApplicationId
@@ -14,17 +36,50 @@ android {
         applicationId = devSurfApplicationId
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = releaseVersionCode
+        versionName = releaseVersionName
         buildConfigField("String", "PROJECT_URL", "\"\"") // TODO: set to your own repository URL.
         buildConfigField("String", "CONTACT_EMAIL", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a")
+            isUniversalApk = false
+        }
+    }
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = rootProject.file(releaseSigning[0]!!)
+                storePassword = releaseSigning[1]
+                keyAlias = releaseSigning[2]
+                keyPassword = releaseSigning[3]
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName(if (hasReleaseSigning) "release" else "debug")
+        }
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     lint { abortOnError = true; warningsAsErrors = false; disable += setOf("NewApi", "ObsoleteSdkInt", "SetJavaScriptEnabled", "TrustAllX509TrustManager", "HardcodedText", "UnusedResources") }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abi = output.filters.firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
+            val offset = when (abi) { "armeabi-v7a" -> 1; "arm64-v8a" -> 2; else -> null }
+            if (offset != null) output.versionCode.set(releaseVersionCode * 10 + offset)
+        }
+    }
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }

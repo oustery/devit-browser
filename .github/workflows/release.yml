@@ -1,0 +1,155 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (vMAJOR.MINOR.PATCH)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate release tag
+        shell: bash
+        run: |
+          code=$(python3 scripts/package_release.py --tag "$RELEASE_TAG" --version-code)
+          echo "VERSION_NAME=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+      - name: Check out an existing tag for manual runs
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        shell: bash
+        run: |
+          if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            git checkout --detach "refs/tags/$RELEASE_TAG"
+          fi
+      - name: Validate resources and packaging
+        run: |
+          python3 scripts/check_resources.py
+          python3 -m unittest discover -s scripts/tests
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify Android SDK
+        shell: bash
+        run: |
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          if [ -d "$sdk_root/platforms/android-36" ] && [ -d "$sdk_root/build-tools/35.0.0" ]; then exit 0; fi
+          manager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$manager" ]; then manager="$(command -v sdkmanager || true)"; fi
+          if [ -z "$manager" ]; then echo 'Android sdkmanager not found' >&2; exit 1; fi
+          yes | "$manager" --licenses >/dev/null || true
+          "$manager" "platforms;android-36" "build-tools;35.0.0"
+          test -d "$sdk_root/platforms/android-36"
+          test -d "$sdk_root/build-tools/35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Configure release signing
+        id: signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 || secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64$KEYSTORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]; then
+            if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+              echo 'Set all four Android signing secrets together' >&2
+              exit 1
+            fi
+            umask 077
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/devsurf-release.jks"
+            test -s "$RUNNER_TEMP/devsurf-release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/devsurf-release.jks" >> "$GITHUB_ENV"
+            echo 'mode=production' >> "$GITHUB_OUTPUT"
+          else
+            echo 'mode=debug' >> "$GITHUB_OUTPUT"
+            echo '::warning::Release signing secrets are not configured; APKs will use the Android debug signing key.'
+          fi
+      - name: Test, lint and assemble release APKs
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.KEY_PASSWORD }}
+        run: bash scripts/ci_gradle.sh release :ad-filter:test :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+      - name: Package and verify APKs
+        shell: bash
+        run: |
+          python3 scripts/package_release.py --tag "$RELEASE_TAG"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "dist/devsurf-$RELEASE_TAG-armv7.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "dist/devsurf-$RELEASE_TAG-arm64.apk"
+          (cd dist && sha256sum --check SHA256SUMS)
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: devsurf-${{ env.RELEASE_TAG }}
+          path: |
+            dist/devsurf-${{ env.RELEASE_TAG }}-armv7.apk
+            dist/devsurf-${{ env.RELEASE_TAG }}-arm64.apk
+            dist/SHA256SUMS
+          if-no-files-found: error
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+        shell: bash
+        run: |
+          notes="$RUNNER_TEMP/devsurf-release-notes.md"
+          {
+            printf '## DevSurf %s\n\n' "$RELEASE_TAG"
+            printf -- '- `devsurf-%s-armv7.apk` (armeabi-v7a, 32-bit)\n' "$RELEASE_TAG"
+            printf -- '- `devsurf-%s-arm64.apk` (arm64-v8a, 64-bit)\n' "$RELEASE_TAG"
+            printf '%s\n\n' '- `SHA256SUMS` contains SHA-256 checksums.'
+            if [ "$SIGNING_MODE" = debug ]; then
+              printf '%s\n' 'These APKs use the Android debug signing key. They are for testing only; configure release signing secrets before distributing production updates.'
+            else
+              printf '%s\n' 'These APKs use the configured release signing key.'
+            fi
+          } > "$notes"
+          assets=("dist/devsurf-$RELEASE_TAG-armv7.apk" "dist/devsurf-$RELEASE_TAG-arm64.apk" dist/SHA256SUMS)
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
+            gh release edit "$RELEASE_TAG" --draft=false
+          else
+            args=(--title "DevSurf $RELEASE_TAG" --notes-file "$notes")
+            if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+              args+=(--verify-tag)
+            else
+              args+=(--target "$GITHUB_SHA")
+            fi
+            gh release create "$RELEASE_TAG" "${assets[@]}" "${args[@]}"
+          fi
+      - name: Upload build diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-reports
+          path: |
+            app/build/reports/
+            ad-filter/build/reports/
+            ${{ runner.temp }}/devsurf-gradle-*.log
+          if-no-files-found: ignore
+      - name: Remove signing key
+        if: ${{ always() }}
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/devsurf-release.jks"

@@ -15,8 +15,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Validate resources
-        run: python3 scripts/check_resources.py
+      - name: Validate resources and release packaging
+        run: |
+          python3 scripts/check_resources.py
+          python3 -m unittest discover -s scripts/tests
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -44,9 +46,18 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() && steps.sdk.outcome == 'success' }}
         run: bash scripts/ci_gradle.sh lint :app:lintDebug
-      - name: Assemble debug APK
+      - name: Assemble debug APKs
         if: ${{ !cancelled() && steps.sdk.outcome == 'success' }}
         run: bash scripts/ci_gradle.sh assemble :app:assembleDebug
+      - name: Assemble and verify release APKs
+        if: ${{ !cancelled() && steps.sdk.outcome == 'success' }}
+        shell: bash
+        run: |
+          bash scripts/ci_gradle.sh release :app:assembleRelease
+          python3 scripts/package_release.py --tag v1.0.0
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/devsurf-v1.0.0-armv7.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/devsurf-v1.0.0-arm64.apk
+          (cd dist && sha256sum --check SHA256SUMS)
       - name: Upload reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -57,7 +68,7 @@ jobs:
             ad-filter/build/reports/
             ${{ runner.temp }}/devsurf-gradle-*.log
           if-no-files-found: ignore
-      - name: Upload debug APK
+      - name: Upload debug APKs
         if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
