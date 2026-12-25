@@ -29,6 +29,12 @@ object WebViewUrlResolver {
         return "https://$s"
     }
     fun host(url: String): String = runCatching { URI(url).host?.lowercase(Locale.ROOT) ?: "" }.getOrDefault("")
+    fun clipboardUrl(value: String?): String? {
+        val text = value?.trim()?.takeIf { it.isNotEmpty() && it.none(Char::isWhitespace) } ?: return null
+        val candidate = if (text.startsWith("www.", true)) "https://$text" else text
+        val uri = runCatching { URI(candidate) }.getOrNull() ?: return null
+        return if (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) candidate.takeIf { !uri.host.isNullOrBlank() } else null
+    }
     fun origin(url: String): String = runCatching { val u = URI(url); if (u.host.isNullOrBlank()) "" else "${u.scheme}://${u.host}${if (u.port > 0 && u.port != (if (u.scheme == "https") 443 else 80)) ":${u.port}" else ""}" }.getOrDefault("")
     fun resolveDisplayUrl(url: String): String = extractFinalUrl(url) ?: url
     fun extractFinalUrl(url: String): String? {

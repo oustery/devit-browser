@@ -476,6 +476,7 @@ suggestion_clear|Clear input|Очистить ввод
 suggestion_placeholder|Search or enter URL|Поиск или ввод URL
 suggestion_search_engine|Search engine|Поисковая система
 suggestion_enter_url|Enter a URL or search term|Введите URL или поисковый запрос
+suggestion_clipboard|Copied link|Ссылка скопирована
 home_title|DevSurf Home|Главная DevSurf
 home_search|Search the web|Поиск в интернете
 home_search_short|Search…|Поиск…
@@ -552,6 +553,7 @@ page_secure|Secure|Защищено
 page_not_secure|Not secure|Не защищено
 page_error_title|Couldn't load page|Не удалось загрузить страницу
 page_error_hint|Pull to refresh or tap Try again|Потяните для обновления или нажмите «Повторить»
+page_renderer_retry|Tap Try again to reopen this page.|Нажмите «Повторить», чтобы снова открыть страницу.
 page_error_original|Original URL: %1$s|Исходный URL: %1$s
 page_ssl_title|Your connection is not private|Ваше соединение не защищено
 page_ssl_details|Certificate details|Подробности сертификата

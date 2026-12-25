@@ -33,6 +33,9 @@ class WV(context: Context, val tagId: String, val settings: AppSettings, val bus
     private var pulling = false
     private var defaultUserAgent: String? = null
     private val jsIds = AtomicLong(1)
+    private val filterBridges = mutableSetOf<String>()
+    @Volatile var disposed = false
+        private set
     init {
         setBackgroundColor(0xFF25282D.toInt())
         addJavascriptInterface(BrowserBridge(), "DevSurfBrowser")
@@ -40,8 +43,8 @@ class WV(context: Context, val tagId: String, val settings: AppSettings, val bus
         addJavascriptInterface(ClipboardBridge(), "DevSurfClipboard")
         addJavascriptInterface(MediaBridge(), "DevSurfMedia")
         addJavascriptInterface(SocketBridge(), "DevSurfSockets")
-        addJavascriptInterface(FilterBridgeAdapter(), "ElementHiding")
-        addJavascriptInterface(FilterBridgeAdapter(), "Scriptlet")
+        addBridge("ElementHiding", Unit)
+        addBridge("Scriptlet", Unit)
         setOnLongClickListener { longPress() }
         setDownloadListener { url, ua, cd, mime, length -> bus.emit(BrowserEvent.Download(tagId, url, ua, cd, mime, length)) }
         applySettings()
@@ -76,9 +79,14 @@ class WV(context: Context, val tagId: String, val settings: AppSettings, val bus
     }
     private fun settingsApp() = settings
     private fun settingsForDefault() = super.getSettings()
-    override fun addBridge(name: String, bridge: Any) { if (name == "ElementHiding" || name == "Scriptlet") addJavascriptInterface(FilterBridgeAdapter(), name) }
-    override fun evaluateJavascript(source: String) { post { super.evaluateJavascript(source, null) } }
-    fun evaluate(source: String, callback: ((String?) -> Unit)? = null) { post { super.evaluateJavascript(source) { callback?.invoke(it) } } }
+    override fun addBridge(name: String, bridge: Any) { if ((name == "ElementHiding" || name == "Scriptlet") && filterBridges.add(name)) addJavascriptInterface(FilterBridgeAdapter(), name) }
+    override fun evaluateJavascript(source: String) { evaluate(source) }
+    fun evaluate(source: String, callback: ((String?) -> Unit)? = null) {
+        if (disposed) { callback?.invoke(null); return }
+        val posted = runCatching { post { if (disposed) callback?.invoke(null) else { val result = runCatching { super.evaluateJavascript(source) { callback?.invoke(it) } }; if (result.isFailure) callback?.invoke(null) } } }.getOrDefault(false)
+        if (!posted) callback?.invoke(null)
+    }
+    override fun destroy() { if (disposed) return; disposed = true; super.destroy() }
     fun jsResult(value: String?): String = if (value == null || value == "null") "" else if (value.startsWith('"') && value.endsWith('"')) Json.parse(value) as? String ?: value else value
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (picking && event.actionMasked == MotionEvent.ACTION_UP) { evaluate(JsProvider.getPickNodeAt(event.x.toInt(), event.y.toInt(), scale)); return true }

@@ -373,6 +373,7 @@
     <string name="suggestion_placeholder">Search or enter URL</string>
     <string name="suggestion_search_engine">Search engine</string>
     <string name="suggestion_enter_url">Enter a URL or search term</string>
+    <string name="suggestion_clipboard">Copied link</string>
     <string name="home_title">DevSurf Home</string>
     <string name="home_search">Search the web</string>
     <string name="home_search_short">Search…</string>
@@ -449,6 +450,7 @@
     <string name="page_not_secure">Not secure</string>
     <string name="page_error_title">Couldn\'t load page</string>
     <string name="page_error_hint">Pull to refresh or tap Try again</string>
+    <string name="page_renderer_retry">Tap Try again to reopen this page.</string>
     <string name="page_error_original">Original URL: %1$s</string>
     <string name="page_ssl_title">Your connection is not private</string>
     <string name="page_ssl_details">Certificate details</string>
