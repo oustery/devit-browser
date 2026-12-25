@@ -35,6 +35,7 @@ import okhttp3.Request
 import kotlin.coroutines.resume
 
 sealed class Overlay { data object Settings : Overlay(); data object History : Overlay(); data object WebViewSettings : Overlay(); data object AdBlockFilters : Overlay(); data object AdBlockCustomFilter : Overlay(); data object AdBlockFilterRules : Overlay(); data object ToolsHome : Overlay(); data object NetworkLab : Overlay(); data object Storage : Overlay(); data object Overrides : Overlay(); data object ApiWorkbench : Overlay(); data object SavePage : Overlay(); data object About : Overlay(); data object Shortcuts : Overlay(); data object SitePermissions : Overlay() }
+private val blockingDialogTypes = setOf("ssl", "safe", "auth", "clientcert", "external", "alert", "confirm", "prompt", "beforeunload")
 data class DialogState(val type: String, val title: String = "", val message: String = "", val accept: (() -> Unit)? = null, val reject: (() -> Unit)? = null, val input: String? = null, val onInput: ((String) -> Unit)? = null)
 data class Suggestion(val label: String, val value: String, val type: String)
 
@@ -59,7 +60,10 @@ class AppViewModel(private val context: Context, val settings: AppSettings, val 
     private val _fullUrl = MutableStateFlow(false); val fullUrl = _fullUrl.asStateFlow()
     private var suggestionJob: Job? = null
     private var lastBack = 0L
-    init { manager.initialize(); viewModelScope.launch { bus.events.collect { event -> manager.update(event); when (event) {
+    /** Key of the last launch intent handled by ComposeApp.handleIntent; prevents duplicate tabs after activity recreation. */
+    var lastIntentKey: String? = null
+    private inline fun safe(block: () -> Unit) { try { block() } catch (e: Throwable) { if (e is kotlinx.coroutines.CancellationException) throw e; android.util.Log.w("DevSurf", "Event handling failed", e) } }
+    init { manager.initialize(); viewModelScope.launch { bus.events.collect { event -> safe { manager.update(event); when (event) {
         is BrowserEvent.Console -> devtools.addConsoleMessage(event.tab, event.level, event.message)
         is BrowserEvent.Network -> devtools.addNetworkRequest(event.tab, event.request)
         is BrowserEvent.Dom -> devtools.updateDOMTree(event.tab, event.json)
@@ -80,11 +84,17 @@ class AppViewModel(private val context: Context, val settings: AppSettings, val 
         is BrowserEvent.Auth -> _auth.value = event
         is BrowserEvent.ClientCert -> _clientCert.value = event
         else -> Unit
-    } } }; viewModelScope.launch { settings.webViewRuntimeConfigChanges.collect { adFilter.setCustomEnabled(settings.isCustomFilterEnabled); manager.applySettingsToAllWebViews() } } }
+    } } } }; viewModelScope.launch { settings.webViewRuntimeConfigChanges.collect { safe { adFilter.setCustomEnabled(settings.isCustomFilterEnabled); manager.applySettingsToAllWebViews() } } } }
     fun openOverlay(overlay: Overlay) { _overlays.value = _overlays.value.filterNot { it == overlay } + overlay; _menu.value = false; _tabsSheet.value = false }
     fun closeOverlay() { if (_overlays.value.isNotEmpty()) { _overlays.value = _overlays.value.dropLast(1); if (_overlays.value.isEmpty() && WebViewUrlResolver.isHome(manager.state()?.observableUrl?.value ?: "")) updateHome() } }
     fun activeOverlay(): Overlay? { val priority = listOf(Overlay.History, Overlay.WebViewSettings, Overlay.AdBlockFilters, Overlay.AdBlockCustomFilter, Overlay.AdBlockFilterRules, Overlay.Settings); return priority.firstOrNull { it in _overlays.value } ?: _overlays.value.lastOrNull() }
-    fun pushDialog(dialog: DialogState) { _dialogs.value = _dialogs.value + dialog }
+    fun pushDialog(dialog: DialogState) {
+        // A pending dialog of the same blocking type would leave its WebView callback (SslErrorHandler, JsResult…)
+        // unresolved forever; cancel the stale one before showing the new dialog.
+        val stale = _dialogs.value.lastOrNull { it.type == dialog.type && it.type in blockingDialogTypes }
+        if (stale != null) { runCatching { stale.reject?.invoke() }; _dialogs.value = _dialogs.value.filterNot { it === stale } }
+        _dialogs.value = _dialogs.value + dialog
+    }
     fun dismissDialog() { val d = _dialogs.value.lastOrNull(); d?.reject?.invoke(); _dialogs.value = _dialogs.value.dropLast(1) }
     fun acceptDialog() { val d = _dialogs.value.lastOrNull(); d?.accept?.invoke(); _dialogs.value = _dialogs.value.dropLast(1) }
     fun popDialog() { _dialogs.value = _dialogs.value.dropLast(1) }

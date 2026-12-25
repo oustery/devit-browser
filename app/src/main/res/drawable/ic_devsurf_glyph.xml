@@ -1,0 +1,6 @@
+<!-- Monochrome DevSurf wave glyph for notification small icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M31,25C48,27 66,29 79,39C84,43 87,48 89,53C76,51 64,47 54,40C45,34 38,29 31,25Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M29,28C27,36 29,50 34,63C38,73 44,80 48,85C53,79 55,72 54,66C48,58 41,48 38,40C35,34 34,29 29,28Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M89,55C80,55 72,59 66,66C61,72 57,79 51,84C60,83 70,80 78,75C85,70 89,63 89,55Z"/>
+</vector>

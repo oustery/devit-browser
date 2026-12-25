@@ -23,6 +23,7 @@ import com.opensource.devsurf.data.TabEntity
 import com.opensource.devsurf.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -51,7 +52,7 @@ class WebViewState(val tag: String, initialUrl: String = BrowserConstants.HOME, 
 }
 
 class WebViewTabManager(private val context: Context, private val settings: AppSettings, private val repository: BrowserRepository, private val bus: BrowserBus, private val proxy: ProxyInterceptor, private val adFilter: AdFilter) {
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, e -> android.util.Log.w("DevSurf", "Tab manager task failed", e) })
     private val _tabs = MutableStateFlow<List<WebViewState>>(emptyList())
     val tabs = _tabs.asStateFlow()
     private val _active = MutableStateFlow("")
@@ -68,7 +69,8 @@ class WebViewTabManager(private val context: Context, private val settings: AppS
     fun current(): WV? = views[_active.value]
     fun state(tag: String = _active.value): WebViewState? = _tabs.value.firstOrNull { it.tag == tag }
     fun get(tag: String): WV? = views[tag]
-    fun initialize() { if (_tabs.value.isNotEmpty()) return; scope.launch {
+    private var initialized = false
+    fun initialize() { if (initialized || _tabs.value.isNotEmpty()) return; initialized = true; scope.launch {
         val saved = repository.tabs(); val current = _tabs.value
         if (saved.isNotEmpty()) { val restored = saved.filter { item -> current.none { it.tag == item.tag } }.map { WebViewState(it.tag, it.extractedUrl ?: it.url).apply { title.value = it.title; lastAccessed.value = it.lastAccessed } }; _tabs.value = restored + current; if (_active.value.isBlank() || _tabs.value.none { it.tag == _active.value }) _active.value = settings.activeTab.takeIf { tag -> _tabs.value.any { it.tag == tag } } ?: _tabs.value.first().tag }
         else if (current.isEmpty()) { val tab = WebViewState(UUID.randomUUID().toString(), startPage()); _tabs.value = listOf(tab); _active.value = tab.tag; repository.putTab(TabEntity(tab.tag, tab.observableUrl.value)) }
@@ -78,11 +80,11 @@ class WebViewTabManager(private val context: Context, private val settings: AppS
     fun select(tag: String) { if (_tabs.value.none { it.tag == tag }) return; _active.value = tag; settings.activeTab = tag; state(tag)?.lastAccessed?.value = System.currentTimeMillis(); scope.launch { repository.putTab(TabEntity(tag, state(tag)?.observableUrl?.value ?: BrowserConstants.HOME, state(tag)?.title?.value ?: "", WebViewUrlResolver.extractFinalUrl(state(tag)?.observableUrl?.value ?: ""), System.currentTimeMillis())) } }
     fun close(tag: String) { val tab = state(tag) ?: return; val url = tab.observableUrl.value; lastClosed = tab to url; discardView(tag); recovery.clear(tag); _tabs.value = _tabs.value.filterNot { it.tag == tag }; if (_active.value == tag) _active.value = _tabs.value.lastOrNull()?.tag ?: ""; if (_tabs.value.isEmpty()) newTab(); scope.launch { repository.deleteTab(tag) } }
     fun canUndoClose(): Boolean = lastClosed != null
-    fun undoClose() { val (tab, url) = lastClosed ?: return; val replacement = _tabs.value.singleOrNull()?.takeIf { it.observableUrl.value == BrowserConstants.HOME && it.title.value.isBlank() }; if (replacement != null) { discardView(replacement.tag, false); _tabs.value = emptyList(); scope.launch { repository.deleteTab(replacement.tag) } }; _tabs.value = _tabs.value.filterNot { it.tag == tab.tag } + tab; _active.value = tab.tag; scope.launch { repository.putTab(TabEntity(tab.tag, url, tab.title.value)) }; lastClosed = null }
+    fun undoClose() { val (tab, url) = lastClosed ?: return; val replacement = _tabs.value.singleOrNull()?.takeIf { it.observableUrl.value == BrowserConstants.HOME && it.title.value.isBlank() }; if (replacement != null) { discardView(replacement.tag, false); _tabs.value = emptyList() }; _tabs.value = _tabs.value.filterNot { it.tag == tab.tag } + tab; _active.value = tab.tag; scope.launch { if (replacement != null) repository.deleteTab(replacement.tag); repository.putTab(TabEntity(tab.tag, url, tab.title.value)) }; lastClosed = null }
     fun ensure(tag: String, restore: Boolean = true, load: Boolean = true): WV? {
         views[tag]?.let { return it }
         val state = state(tag) ?: return null
-        val wv = try { WV(context, tag, settings, bus, adFilter) } catch (e: Exception) { bus.emit(BrowserEvent.Dialog(tag, "provider", message = e.message ?: "", accept = null)); return null }
+        val wv = try { WV(context, tag, settings, bus, adFilter) } catch (e: Exception) { state.loading.value = false; bus.emit(BrowserEvent.Dialog(tag, "provider", message = e.message ?: "", accept = null)); return null }
         val browserClient = WVClient(wv, settings, bus, proxy, adFilter, repository) { view, crashed -> rendererGone(tag, view, crashed) }
         wv.browserClient = browserClient
         wv.webViewClient = browserClient

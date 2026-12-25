@@ -23,20 +23,34 @@ class AdFilter internal constructor(private val context: FilterContext) {
     @Volatile private var rules: List<FilterRule> = emptyList()
     @Volatile private var custom: List<FilterRule> = emptyList()
     @Volatile private var customEnabled = true
+    private var revision = 0
+    @Volatile private var effectiveCache: Pair<Int, List<FilterRule>>? = null
     private val bridge = FilterBridge(this)
-    fun setCustomEnabled(enabled: Boolean) { customEnabled = enabled }
-    fun setCustom(text: String): List<RuleWarning> { val parsed = parse(text); custom = parsed.rules; context.writeMetadata("custom", text); return parsed.warnings }
-    fun setSubscriptions(texts: List<String>) { rules = texts.flatMap { parse(it).rules } }
-    fun merge(texts: List<String>, customText: String = context.readMetadata("custom") ?: ""): List<RuleWarning> { val c = parse(customText); custom = c.rules; rules = texts.flatMap { parse(it).rules }; return c.warnings }
+    private fun bump() { synchronized(this) { revision++ } }
+    /** Combined, cached rule list so hot request paths do not rebuild it per request. */
+    private fun effective(): List<FilterRule> {
+        val current = synchronized(this) { revision to (if (customEnabled) custom else emptyList()) }
+        effectiveCache?.takeIf { it.first == current.first }?.let { return it.second }
+        val all = current.second + rules
+        effectiveCache = current.first to all
+        return all
+    }
+    fun setCustomEnabled(enabled: Boolean) { if (customEnabled != enabled) { customEnabled = enabled; bump() } }
+    fun setCustom(text: String): List<RuleWarning> { val parsed = parse(text); custom = parsed.rules; context.writeMetadata("custom", text); bump(); return parsed.warnings }
+    fun setSubscriptions(texts: List<String>) { rules = texts.flatMap { parse(it).rules }; bump() }
+    fun merge(texts: List<String>, customText: String = context.readMetadata("custom") ?: ""): List<RuleWarning> { val c = parse(customText); custom = c.rules; rules = texts.flatMap { parse(it).rules }; bump(); return c.warnings }
     fun shouldIntercept(request: FilterRequest, documentUrl: String?, type: RequestType = RequestType.OTHER): Boolean = shouldBlock(request.url, documentUrl, type)
     fun shouldBlock(url: String, documentUrl: String?, type: RequestType = RequestType.OTHER): Boolean {
         val doc = documentUrl ?: url
-        val all = (if (customEnabled) custom else emptyList()) + rules
-        val exceptions = all.filter { it.exception && it.matches(url, doc, type) }
-        if (exceptions.isNotEmpty()) return false
-        val important = all.filter { it.important && !it.exception && it.matches(url, doc, type) }
-        if (important.isNotEmpty()) return true
-        return all.any { !it.exception && it.matches(url, doc, type) }
+        // Single pass: any matching exception wins, then important, then any other matching rule.
+        var important = false
+        var generic = false
+        for (rule in effective()) {
+            if (!rule.matches(url, doc, type)) continue
+            if (rule.exception) return false
+            if (rule.important) important = true else generic = true
+        }
+        return important || generic
     }
     fun selectors(documentUrl: String): List<String> { val all = (if (customEnabled) custom else emptyList()) + rules; return all.filter { it.kind == RuleKind.COSMETIC && !it.exception && it.domainApplies(documentUrl) }.mapNotNull { it.selector }.distinct().filter { selector -> all.none { it.kind == RuleKind.COSMETIC && it.exception && it.selector == selector && it.domainApplies(documentUrl) } } }
     fun scriptlets(documentUrl: String): List<Scriptlet> = ((if (customEnabled) custom else emptyList()) + rules).filter { it.kind == RuleKind.SCRIPTLET && it.domainApplies(documentUrl) }.mapNotNull { it.scriptlet }
