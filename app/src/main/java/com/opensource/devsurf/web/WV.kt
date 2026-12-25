@@ -29,6 +29,7 @@ class WV(context: Context, val tagId: String, val settings: AppSettings, val bus
     var desktopModeOverride: Boolean? = null
     var erudaOn = false
     var browserClient: WVClient? = null
+    private var touchX = 0f
     private var touchY = 0f
     private var pulling = false
     private var defaultUserAgent: String? = null
@@ -90,7 +91,7 @@ class WV(context: Context, val tagId: String, val settings: AppSettings, val bus
     fun jsResult(value: String?): String = if (value == null || value == "null") "" else if (value.startsWith('"') && value.endsWith('"')) runCatching { Json.parse(value) }.getOrNull() as? String ?: value else value
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (picking && event.actionMasked == MotionEvent.ACTION_UP) { evaluate(JsProvider.getPickNodeAt(event.x.toInt(), event.y.toInt(), scale)); return true }
-        if (settings.isPullToRefresh && scrollY == 0) { when (event.actionMasked) { MotionEvent.ACTION_DOWN -> { touchY = event.y; pulling = false }; MotionEvent.ACTION_MOVE -> if (event.y - touchY > 120) pulling = true; MotionEvent.ACTION_UP -> if (pulling) { pulling = false; reload(); return true } } }
+        if (settings.isPullToRefresh && scrollY == 0) { when (event.actionMasked) { MotionEvent.ACTION_DOWN -> { touchX = event.x; touchY = event.y; pulling = false }; MotionEvent.ACTION_MOVE -> if (event.y - touchY > 120 && Math.abs(event.x - touchX) < event.y - touchY) pulling = true; MotionEvent.ACTION_UP -> if (pulling) { pulling = false; reload(); return true } } }
         return super.onTouchEvent(event)
     }
     private fun longPress(): Boolean { val hit = hitTestResult; val type = when (hit.type) { WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE, WebView.HitTestResult.IMAGE_TYPE -> "image"; WebView.HitTestResult.SRC_ANCHOR_TYPE -> "link"; else -> "text" }; val url = hit.extra ?: ""; if (type == "text") evaluate("String(window.getSelection() || '')") { bus.emit(BrowserEvent.LongPress(tagId, type, "", jsResult(it))) } else bus.emit(BrowserEvent.LongPress(tagId, type, url)); return true }

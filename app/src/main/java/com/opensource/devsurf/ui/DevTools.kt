@@ -115,7 +115,9 @@ import kotlinx.coroutines.launch
         border = BorderStroke(1.dp, colors.outline.copy(alpha = .75f))
     ) {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().height(22.dp).pointerInput(Unit) { detectDragGestures { _, drag -> d.setHeight(d.height.value - drag.y / 1200f) } }, contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(22.dp).pointerInput(Unit) { detectDragGestures { _, drag -> d.setHeight(d.height.value - drag.y / 500f) } }, contentAlignment = Alignment.Center) {
+                // Drag handle: 500px of travel covers the full .15→.85 range, so resizing feels
+                // responsive instead of requiring half a screen of dragging (was 1200px).
                 Box(Modifier.width(48.dp).height(4.dp).background(colors.onSurfaceVariant.copy(alpha = .55f), RoundedCornerShape(2.dp)))
             }
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {

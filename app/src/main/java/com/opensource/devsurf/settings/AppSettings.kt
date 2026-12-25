@@ -98,7 +98,7 @@ class AppSettings(context: Context) {
     var textZoom: Int get() = int("textZoom", 100); set(v) = putInt("textZoom", v.coerceIn(50, 200))
     var mixedContentMode: Int get() = int("mixedContentMode", WebSettings.MIXED_CONTENT_NEVER_ALLOW); set(v) = putInt("mixedContentMode", v)
     var cacheMode: Int get() = int("cacheMode", WebSettings.LOAD_DEFAULT); set(v) = putInt("cacheMode", v)
-    var devToolsHeightFraction: Float get() = float("devToolsHeightFraction", .42f); set(v) = putFloat("devToolsHeightFraction", v.coerceIn(.15f, .85f))
+    var devToolsHeightFraction: Float get() = float("devToolsHeightFraction", .52f); set(v) = putFloat("devToolsHeightFraction", v.coerceIn(.15f, .85f))
     var devToolsOpacity: Float get() = float("devToolsOpacity", 1f); set(v) = putFloat("devToolsOpacity", v.coerceIn(.35f, 1f))
     var customHeaders: Map<String, String> get() = string("customHeaders").lines().filter { it.contains(':') }.associate { it.substringBefore(':').trim() to it.substringAfter(':').trim() }; set(v) = put("customHeaders", v.entries.joinToString("\n") { "${it.key}: ${it.value}" })
     var adBlockDisabledHosts: Set<String> get() = prefs.getStringSet("adBlockDisabledHosts", emptySet()) ?: emptySet(); set(v) { prefs.edit().putStringSet("adBlockDisabledHosts", v).apply(); revisionState.value++; runtime.tryEmit(Unit) }

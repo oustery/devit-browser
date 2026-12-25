@@ -87,7 +87,11 @@ class AppViewModel(private val context: Context, val settings: AppSettings, val 
     } } } }; viewModelScope.launch { settings.webViewRuntimeConfigChanges.collect { safe { adFilter.setCustomEnabled(settings.isCustomFilterEnabled); manager.applySettingsToAllWebViews() } } } }
     fun openOverlay(overlay: Overlay) { _overlays.value = _overlays.value.filterNot { it == overlay } + overlay; _menu.value = false; _tabsSheet.value = false }
     fun closeOverlay() { if (_overlays.value.isNotEmpty()) { _overlays.value = _overlays.value.dropLast(1); if (_overlays.value.isEmpty() && WebViewUrlResolver.isHome(manager.state()?.observableUrl?.value ?: "")) updateHome() } }
-    fun activeOverlay(): Overlay? { val priority = listOf(Overlay.History, Overlay.WebViewSettings, Overlay.AdBlockFilters, Overlay.AdBlockCustomFilter, Overlay.AdBlockFilterRules, Overlay.Settings); return priority.firstOrNull { it in _overlays.value } ?: _overlays.value.lastOrNull() }
+    fun activeOverlay(): Overlay? = activeOverlayFrom(_overlays.value)
+    // Pure helper: the UI must derive the active overlay from the COLLECTED overlays list
+    // (reactive), not from reading the StateFlow inside composition (a plain read that
+    // never invalidates — overlays opened from home/DevTools never appeared).
+    fun activeOverlayFrom(list: List<Overlay>): Overlay? { val priority = listOf(Overlay.History, Overlay.WebViewSettings, Overlay.AdBlockFilters, Overlay.AdBlockCustomFilter, Overlay.AdBlockFilterRules, Overlay.Settings); return priority.firstOrNull { it in list } ?: list.lastOrNull() }
     fun pushDialog(dialog: DialogState) {
         // A pending dialog of the same blocking type would leave its WebView callback (SslErrorHandler, JsResult…)
         // unresolved forever; cancel the stale one before showing the new dialog.
