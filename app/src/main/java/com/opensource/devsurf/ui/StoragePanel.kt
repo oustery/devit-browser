@@ -28,7 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,7 +79,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
     LaunchedEffect(tab, active, url) { entries = emptyMap(); refresh() }
     val visible = (if (tab == 0) cookies else entries).filter { query.isBlank() || it.key.contains(query, true) || it.value.contains(query, true) }
     Column(modifier.fillMaxSize()) {
-        TabRow(tab, containerColor = colors.surface, contentColor = colors.primary) {
+        // Scrollable so technical storage names (localStorage, sessionStorage) are never clipped to "localStora…".
+        ScrollableTabRow(tab, edgePadding = 12.dp, containerColor = colors.surface, contentColor = colors.primary) {
             listOf("Cookies", "localStorage", "sessionStorage").forEachIndexed { index, label -> Tab(tab == index, { tab = index }, text = { Text(label, maxLines = 1, fontFamily = if (index == 0) FontFamily.Default else FontFamily.Monospace) }) }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

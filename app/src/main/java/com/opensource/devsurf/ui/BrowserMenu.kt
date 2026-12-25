@@ -2,6 +2,8 @@ package com.opensource.devsurf.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,7 +82,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = { vm.setMenu(false) },
-        modifier = Modifier.width(268.dp).heightIn(max = 660.dp),
+        // Scrollable content: on narrow/long-locale screens the menu exceeds the panel limit and
+        // the bottom items (Скачать, Выход) would otherwise be unreachable.
+        modifier = Modifier.width(268.dp).heightIn(max = 660.dp).verticalScroll(rememberScrollState()),
         offset = DpOffset((-8).dp, 8.dp),
         shape = RoundedCornerShape(24.dp),
         containerColor = colors.surface,
@@ -132,7 +136,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 private data class MenuAction(val label: String, val icon: ImageVector, val selected: Boolean = false, val action: () -> Unit)
 
 @Composable private fun MenuNavigationIcon(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(44.dp)) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
         Icon(icon, description, tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else .42f))
     }
 }
@@ -150,10 +154,11 @@ private data class MenuAction(val label: String, val icon: ImageVector, val sele
 
 @Composable private fun MenuRow(icon: ImageVector, label: String, selected: Boolean = false, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Two-line labels: actions like «Перезагрузить и очистить данные» must stay fully readable (data-adjacent).
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = if (selected) colors.primary else colors.onSurfaceVariant, modifier = Modifier.size(21.dp))
         Spacer(Modifier.width(12.dp))
-        Text(label, Modifier.weight(1f), color = if (selected) colors.primary else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+        Text(label, Modifier.weight(1f), color = if (selected) colors.primary else colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
         if (trailing != null) trailing()
     }
 }

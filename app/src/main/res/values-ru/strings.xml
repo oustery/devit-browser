@@ -132,6 +132,9 @@
     <string name="common_minutes">Минуты</string>
     <string name="common_seconds">Секунды</string>
     <string name="common_bytes">байт</string>
+    <string name="common_size_kb">%1$.1f КБ</string>
+    <string name="common_size_mb">%1$.1f МБ</string>
+    <string name="common_size_gb">%1$.1f ГБ</string>
     <string name="common_unknown_size">Размер неизвестен</string>
     <string name="common_truncated">Обрезано</string>
     <string name="common_limited">Ограничено</string>

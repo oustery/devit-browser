@@ -132,6 +132,9 @@
     <string name="common_minutes">Minutes</string>
     <string name="common_seconds">Seconds</string>
     <string name="common_bytes">bytes</string>
+    <string name="common_size_kb">%1$.1f kB</string>
+    <string name="common_size_mb">%1$.1f MB</string>
+    <string name="common_size_gb">%1$.1f GB</string>
     <string name="common_unknown_size">Unknown size</string>
     <string name="common_truncated">Truncated</string>
     <string name="common_limited">Limited</string>

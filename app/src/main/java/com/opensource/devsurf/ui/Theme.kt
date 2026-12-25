@@ -76,9 +76,26 @@ private val devSurfShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
+private fun activityWindow(context: android.content.Context): android.view.Window? {
+    var ctx: android.content.Context = context
+    while (true) { when (ctx) {
+        is android.app.Activity -> return ctx.window
+        is android.content.ContextWrapper -> { val base = ctx.baseContext ?: return null; ctx = base }
+        else -> return null
+    } }
+}
+
 @Composable fun DevSurfTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val revision by settings.revision.collectAsState()
     val mode = remember(revision) { settings.themeMode }
     val darkMode = when (mode) { "Light" -> false; "Dark" -> true; else -> isSystemInDarkTheme() }
+    // Status/navigation bar icons must stay visible in the light theme (the manifest keeps both bars transparent).
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) androidx.compose.runtime.SideEffect {
+        val window = activityWindow(view.context) ?: return@SideEffect
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars = !darkMode
+        controller.isAppearanceLightNavigationBars = !darkMode
+    }
     MaterialTheme(colorScheme = if (darkMode) dark else light, shapes = devSurfShapes, content = content)
 }

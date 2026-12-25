@@ -83,6 +83,14 @@ object AppIcons {
 
 @Composable fun S(key: String): String { val context = LocalContext.current; val id = context.resources.getIdentifier(key, "string", context.packageName); return if (id != 0) stringResource(id) else key }
 
+/** Localized, human-readable byte size used across DevTools and Settings. */
+@Composable fun formatBytes(bytes: Long): String = when {
+    bytes >= 1_073_741_824L -> stringResource(R.string.common_size_gb, bytes / 1_073_741_824.0)
+    bytes >= 1_048_576L -> stringResource(R.string.common_size_mb, bytes / 1_048_576.0)
+    bytes >= 1024L -> stringResource(R.string.common_size_kb, bytes / 1024.0)
+    else -> "$bytes ${stringResource(R.string.common_bytes)}"
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun ScreenScaffold(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}, content: @Composable (PaddingValues) -> Unit) {
     Scaffold(
@@ -110,7 +118,7 @@ object AppIcons {
     }
 }
 
-@Composable fun DevSurfIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false, size: Dp = 44.dp, enabled: Boolean = true, accent: Boolean = false) {
+@Composable fun DevSurfIconButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false, size: Dp = 48.dp, enabled: Boolean = true, accent: Boolean = false) {
     val color = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.size(size),
@@ -177,7 +185,7 @@ object AppIcons {
     ) {
         if (icon != null) SettingLeadingIcon(icon)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Switch(checked = value, onCheckedChange = onChange, colors = devSurfSwitchColors())

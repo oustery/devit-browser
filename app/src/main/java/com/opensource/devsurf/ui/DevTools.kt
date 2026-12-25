@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -118,10 +119,11 @@ import kotlinx.coroutines.launch
                 Box(Modifier.width(48.dp).height(4.dp).background(colors.onSurfaceVariant.copy(alpha = .55f), RoundedCornerShape(2.dp)))
             }
             Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).horizontalScroll(tabScroll), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).horizontalScroll(tabScroll), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     tabs.forEach { t ->
                         val active = selected == t
-                        Box(Modifier.width(88.dp).height(48.dp).clickable { d.setTab(t) }, contentAlignment = Alignment.Center) {
+                        // Intrinsic tab width with a floor so long labels (JS-инжектор, Хранилище) are never clipped.
+                        Box(Modifier.defaultMinSize(minWidth = 88.dp).height(48.dp).clickable { d.setTab(t) }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
                             Text(
                                 when (t) { DevToolsTab.CONSOLE -> stringResource(R.string.devtools_console); DevToolsTab.NETWORK -> stringResource(R.string.devtools_network); DevToolsTab.ELEMENTS -> stringResource(R.string.devtools_elements); DevToolsTab.INJECTOR -> stringResource(R.string.devtools_injector); DevToolsTab.STORAGE -> stringResource(R.string.devtools_storage) },
                                 color = if (active) colors.primary else colors.onSurfaceVariant,
@@ -204,7 +206,7 @@ import kotlinx.coroutines.launch
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ d.clearNetwork(active) }, Modifier.size(34.dp)) { Icon(Icons.Filled.Delete, stringResource(R.string.devtools_clear), tint = colors.error, modifier = Modifier.size(20.dp)) }
             IconButton({ searchOpen = !searchOpen }, Modifier.size(34.dp)) { Icon(Icons.Filled.Search, stringResource(R.string.common_search), tint = if (searchOpen) colors.primary else colors.onSurfaceVariant) }
-            Text(stringResource(R.string.devtools_network_summary, all.size, "${all.sumOf { it.size }} B"), Modifier.weight(1f).padding(start = 6.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.devtools_network_summary, all.size, formatBytes(all.sumOf { it.size })), Modifier.weight(1f).padding(start = 6.dp), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             IconButton({ vm.openOverlay(Overlay.NetworkLab) }, Modifier.size(36.dp)) { Icon(Icons.Filled.Science, stringResource(R.string.pt_network_title), tint = DevSurfColors.Success) }
         }
         if (searchOpen) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -237,7 +239,7 @@ import kotlinx.coroutines.launch
         Text(request.method, Modifier.width(48.dp), color = colors.primary, style = MaterialTheme.typography.labelSmall)
         Text(if (request.status == 0) "—" else request.status.toString(), Modifier.width(42.dp), color = if (request.status >= 400) colors.error else colors.onSurface, style = MaterialTheme.typography.labelSmall)
         Text(request.type, Modifier.width(42.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("${request.size} B", Modifier.width(52.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text(formatBytes(request.size), Modifier.width(60.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1)
         Text("${request.duration} ms", Modifier.width(48.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
     HorizontalDivider(color = colors.outline.copy(alpha = .28f))
