@@ -87,7 +87,7 @@ class WV(context: Context, val tagId: String, val settings: AppSettings, val bus
         if (!posted) callback?.invoke(null)
     }
     override fun destroy() { if (disposed) return; disposed = true; super.destroy() }
-    fun jsResult(value: String?): String = if (value == null || value == "null") "" else if (value.startsWith('"') && value.endsWith('"')) Json.parse(value) as? String ?: value else value
+    fun jsResult(value: String?): String = if (value == null || value == "null") "" else if (value.startsWith('"') && value.endsWith('"')) runCatching { Json.parse(value) }.getOrNull() as? String ?: value else value
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (picking && event.actionMasked == MotionEvent.ACTION_UP) { evaluate(JsProvider.getPickNodeAt(event.x.toInt(), event.y.toInt(), scale)); return true }
         if (settings.isPullToRefresh && scrollY == 0) { when (event.actionMasked) { MotionEvent.ACTION_DOWN -> { touchY = event.y; pulling = false }; MotionEvent.ACTION_MOVE -> if (event.y - touchY > 120) pulling = true; MotionEvent.ACTION_UP -> if (pulling) { pulling = false; reload(); return true } } }
