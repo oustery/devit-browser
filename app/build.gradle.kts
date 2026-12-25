@@ -70,19 +70,12 @@ android {
     kotlinOptions { jvmTarget = "17" }
     testOptions { unitTests { isIncludeAndroidResources = true } }
 
-// Robolectric normally downloads its android-all jars from Maven Central at test runtime:
-// an uncached, non-deterministic fetch that breaks CI when the CDN rate-limits. Resolve the
-// exact artifact through Gradle (cached, retried) and run Robolectric offline from build/.
-val robolectricJars by configurations.creating
-dependencies {
-    robolectricJars("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
-    robolectricJars("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
-}
-val stageRobolectricJars by tasks.registering(Copy::class) { from(robolectricJars); into(layout.buildDirectory.dir("robolectric-jars")) }
+// Robolectric downloads its android-all jars at test runtime through its own fetcher, which
+// hits Maven Central rate limits (HTTP 429) and fails CI non-deterministically. Point the
+// fetcher at the Aliyun mirror of Central instead; it is reachable from both local and CI.
 tasks.withType<Test>().configureEach {
-    dependsOn(stageRobolectricJars)
-    systemProperty("robolectric.offline", "true")
-    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.path)
+    systemProperty("robolectric.dependency.repo.url", "https://maven.aliyun.com/repository/public")
+    systemProperty("robolectric.dependency.repo.id", "aliyun-public")
 }
 
     lint { abortOnError = true; warningsAsErrors = false; disable += setOf("NewApi", "ObsoleteSdkInt", "SetJavaScriptEnabled", "TrustAllX509TrustManager", "HardcodedText", "UnusedResources") }
