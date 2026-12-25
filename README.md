@@ -6,9 +6,19 @@ DevSurf is a clean-room, open-source Android browser with native WebView, a Comp
 
 - JDK 17; Android SDK platform 36 and a compatible build-tools release.
 - Gradle 8.13 is supplied through the checked-in wrapper; AGP 8.10.1 and Kotlin 2.1.20 are pinned in the version catalog.
-- Run `./gradlew assembleDebug`, `./gradlew test`, and `./gradlew lint`. The debug APK is written to `app/build/outputs/apk/debug/`.
+- Run `./gradlew assembleDebug`, `./gradlew test`, and `./gradlew lint`. Debug APKs are written to `app/build/outputs/apk/debug/`.
+- Run `./gradlew :app:assembleRelease` for signed release APKs at `app/build/outputs/apk/release/`: `app-armeabi-v7a-release.apk` (32-bit ARM) and `app-arm64-v8a-release.apk` (64-bit ARM). No universal or x86 APK is produced.
 - On Windows, use `gradlew.bat`. Set `ANDROID_HOME` or `ANDROID_SDK_ROOT` if the SDK is not auto-detected. Install missing SDK components with `sdkmanager "platforms;android-36" "build-tools;35.0.0"`.
 - `:app` contains Android/Compose integration; `:ad-filter` is a pure Kotlin/JVM module and can also be tested with `./gradlew :ad-filter:test`.
+
+## GitHub releases
+
+- Push a stable semantic tag such as `v1.0.0` to trigger `.github/workflows/release.yml`: `git tag v1.0.0 && git push origin v1.0.0`. The workflow can also be run manually from Actions with a tag input; if that tag does not exist, it is created at the selected workflow ref. The workflow must be on the default branch before it can be dispatched manually.
+- The GitHub release includes `devsurf-v1.0.0-armv7.apk`, `devsurf-v1.0.0-arm64.apk` and `SHA256SUMS`. The workflow verifies both APK signatures and checksums before publication. It can be rerun to replace those three assets; it preserves notes on an existing release.
+- To package an existing local build, run `python3 scripts/package_release.py --tag v1.0.0`. The output is written to `dist/`; verify with `cd dist && sha256sum -c SHA256SUMS`. Run packaging tests with `python3 -m unittest discover -s scripts/tests`.
+- For production signing, set repository Actions secrets `ANDROID_KEYSTORE_BASE64` (base64-encoded JKS/PKCS12 keystore), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. The aliases `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are also accepted. Set all four together; never commit the keystore or passwords. For a local signed build, export `ANDROID_KEYSTORE_PATH` (absolute or relative to the project root), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+- If none of the signing secrets are configured, release APKs are signed with the Android debug key and marked **for testing only** in the workflow and release notes. They can be installed for testing, but debug and production signatures are incompatible: uninstall before switching, and do not reuse a debug-signed tag for a production update. Keep the same production key for future releases.
+- `VERSION_NAME` and `VERSION_CODE` may be set when building locally. By default, version name `1.0.0` and matching Android version codes are used; tag builds set the version name from the tag and generate monotonically increasing, architecture-specific version codes (32-bit and 64-bit differ).
 
 ## Features
 
