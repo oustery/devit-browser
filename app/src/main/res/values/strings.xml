@@ -375,6 +375,7 @@
     <string name="suggestion_enter_url">Enter a URL or search term</string>
     <string name="home_title">DevSurf Home</string>
     <string name="home_search">Search the web</string>
+    <string name="home_search_short">Search…</string>
     <string name="home_pinned">Pinned sites</string>
     <string name="home_pin">Pin site</string>
     <string name="home_unpin">Unpin site</string>
@@ -385,6 +386,13 @@
     <string name="home_tip_elements">Pick an element to inspect it</string>
     <string name="home_tip_injector">Injector auto-runs your scripts</string>
     <string name="home_footer">Built for curious developers.</string>
+    <string name="home_tagline">Explore, inspect, browse.</string>
+    <string name="home_privacy">Everything stays on this device</string>
+    <string name="home_quick_console">Console</string>
+    <string name="home_quick_network">Network</string>
+    <string name="home_quick_elements">Elements</string>
+    <string name="home_quick_injector">Injector</string>
+    <string name="home_history_all">All</string>
     <string name="home_empty_history">Your recent visits will appear here</string>
     <string name="home_engine">Search engine</string>
     <string name="home_pinned_empty">Pin your favorite sites here</string>
@@ -602,6 +610,7 @@
     <string name="settings_about_website">Website</string>
     <string name="settings_about_contact">Contact</string>
     <string name="settings_about_report">Report a bug</string>
+    <string name="settings_about_report_hint">Share diagnostics with the developer</string>
     <string name="settings_about_license">License: Apache-2.0</string>
     <string name="settings_about_oss">Open source</string>
     <string name="settings_about_no_repo">Repository URL is not configured</string>
@@ -759,6 +768,10 @@
     <string name="devtools_network">Network</string>
     <string name="devtools_elements">Elements</string>
     <string name="devtools_injector">JS Injector</string>
+    <string name="devtools_storage">Storage</string>
+    <string name="devtools_dom_tree">DOM tree</string>
+    <string name="devtools_elements_refresh_hint">Refresh to inspect the current page.</string>
+    <string name="devtools_network_summary">%1$d requests · %2$s</string>
     <string name="devtools_resize">Drag to resize</string>
     <string name="devtools_opacity">Opacity</string>
     <string name="devtools_clear">Clear</string>

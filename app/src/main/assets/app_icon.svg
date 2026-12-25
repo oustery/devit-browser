@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" fill="none">
+  <defs>
+    <linearGradient id="mark" x1="28" y1="23" x2="86" y2="87" gradientUnits="userSpaceOnUse"><stop stop-color="#153D78"/><stop offset=".44" stop-color="#1767A8"/><stop offset=".74" stop-color="#24A6CF"/><stop offset="1" stop-color="#52D2EC"/></linearGradient>
+  </defs>
+  <rect x="4" y="4" width="100" height="100" rx="27" fill="#FFFFFF"/>
+  <path d="M31 25C48 27 66 29 79 39C84 43 87 48 89 53C76 51 64 47 54 40C45 34 38 29 31 25Z" fill="url(#mark)"/>
+  <path d="M29 28C27 36 29 50 34 63C38 73 44 80 48 85C53 79 55 72 54 66C48 58 41 48 38 40C35 34 34 29 29 28Z" fill="url(#mark)"/>
+  <path d="M89 55C80 55 72 59 66 66C61 72 57 79 51 84C60 83 70 80 78 75C85 70 89 63 89 55Z" fill="url(#mark)"/>
+</svg>

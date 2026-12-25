@@ -3,14 +3,14 @@ package com.opensource.devsurf.ui
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
@@ -23,8 +23,10 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -52,7 +54,40 @@ import com.opensource.devsurf.vm.Overlay
 
 object SettingsController { val categories = listOf("settings_appearance", "settings_search", "settings_browser", "settings_privacy", "settings_data", "settings_developer", "settings_devtools", "settings_about") }
 
-@Composable fun SettingsScreen(vm: AppViewModel) { val s = vm.settings; val revision by s.revision.collectAsState(); var dialog by remember { mutableStateOf<String?>(null) }; var category by remember { mutableStateOf<String?>(null) }; val scope = rememberCoroutineScope(); val activity = LocalActivity.current; ScreenScaffold(stringResource(R.string.settings_title), { if (category != null) category = null else vm.closeOverlay() }) { padding -> Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) { if (category == null) { SettingsController.categories.forEach { key -> SettingItem(S(key), icon = when (key) { "settings_appearance" -> Icons.Filled.Settings; "settings_search" -> Icons.Filled.Search; "settings_browser" -> Icons.Filled.Language; "settings_privacy" -> Icons.Filled.Lock; "settings_data" -> Icons.Filled.Storage; "settings_developer" -> Icons.Filled.Build; "settings_devtools" -> Icons.Filled.Terminal; else -> Icons.Filled.Info }) { if (key == "settings_about") vm.openOverlay(Overlay.About) else category = key } } } else when (category) {
+@Composable private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
+    DevSurfSectionLabel(title, Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp), shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .55f))) { Column { content() } }
+}
+
+@Composable fun SettingsScreen(vm: AppViewModel) {
+    val s = vm.settings
+    val revision by s.revision.collectAsState()
+    var dialog by remember { mutableStateOf<String?>(null) }
+    var category by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val activity = LocalActivity.current
+    ScreenScaffold(if (category == null) stringResource(R.string.settings_title) else S(category!!), { if (category != null) category = null else vm.closeOverlay() }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+            if (category == null) {
+                SettingsGroup(stringResource(R.string.settings_about)) {
+                    SettingItem(stringResource(R.string.settings_about), stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME), Icons.Filled.Info) { vm.openOverlay(Overlay.About) }
+                    SettingItem(stringResource(R.string.settings_about_report), stringResource(R.string.settings_about_report_hint), Icons.Filled.Shield) { vm.pushDialog(com.opensource.devsurf.vm.DialogState("report")) }
+                }
+                SettingsGroup(stringResource(R.string.settings_title)) {
+                    SettingsController.categories.filterNot { it == "settings_about" }.forEach { key ->
+                        SettingItem(S(key), icon = when (key) {
+                            "settings_appearance" -> Icons.Filled.Settings
+                            "settings_search" -> Icons.Filled.Search
+                            "settings_browser" -> Icons.Filled.Language
+                            "settings_privacy" -> Icons.Filled.Lock
+                            "settings_data" -> Icons.Filled.Storage
+                            "settings_developer" -> Icons.Filled.Build
+                            "settings_devtools" -> Icons.Filled.Terminal
+                            else -> Icons.Filled.Info
+                        }) { category = key }
+                    }
+                }
+            } else SettingsGroup(S(category!!)) { when (category) {
         "settings_appearance" -> { SettingItem(stringResource(R.string.settings_theme), s.themeMode) { dialog = "theme" }; SettingItem(stringResource(R.string.settings_language), languages[s.appLanguage] ?: s.appLanguage) { dialog = "language" }; SettingToggle(stringResource(R.string.settings_blur), s.isUseBlurUI, stringResource(R.string.settings_blur_hint)) { s.isUseBlurUI = it } }
         "settings_search" -> SettingItem(stringResource(R.string.settings_search_engine), SearchEngine.of(s.searchEngine).title) { dialog = "engine" }
         "settings_browser" -> { SettingToggle(stringResource(R.string.settings_pull_refresh), s.isPullToRefresh) { s.isPullToRefresh = it }; SettingToggle(stringResource(R.string.settings_overscroll), s.isOverScrollMode) { s.isOverScrollMode = it }; SettingToggle(stringResource(R.string.settings_desktop), s.isDesktopMode) { if (it && s.customUserAgent.isNotBlank()) vm.toast("settings_custom_ua_delete_first") else s.isDesktopMode = it }; SettingItem(stringResource(R.string.settings_custom_ua), s.customUserAgent.ifBlank { stringResource(R.string.common_default) }) { dialog = "ua" }; SettingItem(stringResource(R.string.settings_start_page), if (s.startPage == "Custom") s.customStartPageUrl else stringResource(R.string.settings_start_home)) { dialog = "start" }; SettingItem(stringResource(R.string.settings_text_zoom), "${s.textZoom}%") { dialog = "zoom" }; SettingItem(stringResource(R.string.settings_custom_headers), "${s.customHeaders.size}") { dialog = "headers" }; SettingItem(stringResource(R.string.settings_item_webview)) { vm.openOverlay(Overlay.WebViewSettings) } }
@@ -60,7 +95,7 @@ object SettingsController { val categories = listOf("settings_appearance", "sett
         "settings_data" -> { SettingItem(stringResource(R.string.settings_clear_history)) { dialog = "history" }; SettingItem(stringResource(R.string.settings_clear_browsing)) { dialog = "browsing" }; SettingItem(stringResource(R.string.settings_clear_all)) { dialog = "reset" }; SettingItem(stringResource(R.string.settings_cache_size), cacheSize(LocalContext.current.cacheDir)) {} }
         "settings_developer" -> { SettingToggle(stringResource(R.string.settings_eruda), s.isErudaInject, stringResource(R.string.settings_eruda_hint)) { s.isErudaInject = it }; SettingToggle(stringResource(R.string.settings_full_screenshot), s.isJsFullScreenshot) { s.isJsFullScreenshot = it } }
         "settings_devtools" -> { SettingToggle(stringResource(R.string.settings_devtools_console), s.isDevToolsConsoleEnabled) { s.isDevToolsConsoleEnabled = it }; SettingToggle(stringResource(R.string.settings_devtools_network), s.isDevToolsNetworkEnabled) { s.isDevToolsNetworkEnabled = it }; SettingToggle(stringResource(R.string.settings_devtools_proxy_all), s.isDevToolsNetworkProxyAllResources, stringResource(R.string.settings_devtools_proxy_hint)) { s.isDevToolsNetworkProxyAllResources = it }; SettingToggle(stringResource(R.string.settings_devtools_elements), s.isDevToolsElementsEnabled) { s.isDevToolsElementsEnabled = it }; SettingToggle(stringResource(R.string.settings_devtools_injector), s.isDevToolsJsInjectorEnabled) { s.isDevToolsJsInjectorEnabled = it }; SettingToggle(stringResource(R.string.settings_devtools_reset), s.isDevToolsResetOnNavigation) { s.isDevToolsResetOnNavigation = it }; SettingItem(stringResource(R.string.settings_devtools_height), "${(s.devToolsHeightFraction * 100).toInt()}%") { dialog = "height" }; SettingItem(stringResource(R.string.settings_devtools_opacity), "${(s.devToolsOpacity * 100).toInt()}%") { dialog = "opacity" } }
-    } } }; when (dialog) {
+    } } } }; when (dialog) {
         "theme" -> SelectionDialog(stringResource(R.string.settings_theme), listOf("System" to stringResource(R.string.settings_theme_system), "Light" to stringResource(R.string.settings_theme_light), "Dark" to stringResource(R.string.settings_theme_dark)), s.themeMode, { s.themeMode = it }, { dialog = null })
         "language" -> SelectionDialog(stringResource(R.string.settings_language), languages.toList(), s.appLanguage, { s.appLanguage = it; activity?.recreate() }, { dialog = null })
         "engine" -> SelectionDialog(stringResource(R.string.settings_search_engine), SearchEngine.entries.map { it.name to it.title }, s.searchEngine, { s.searchEngine = it }, { dialog = null })

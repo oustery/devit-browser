@@ -375,6 +375,7 @@
     <string name="suggestion_enter_url">Введите URL или поисковый запрос</string>
     <string name="home_title">Главная DevSurf</string>
     <string name="home_search">Поиск в интернете</string>
+    <string name="home_search_short">Поиск…</string>
     <string name="home_pinned">Закреплённые сайты</string>
     <string name="home_pin">Закрепить сайт</string>
     <string name="home_unpin">Открепить сайт</string>
@@ -385,6 +386,13 @@
     <string name="home_tip_elements">Выберите элемент для исследования</string>
     <string name="home_tip_injector">Инжектор запускает скрипты автоматически</string>
     <string name="home_footer">Создано для любознательных разработчиков.</string>
+    <string name="home_tagline">Исследуйте, отслеживайте, просматривайте.</string>
+    <string name="home_privacy">Все данные остаются на устройстве</string>
+    <string name="home_quick_console">Консоль</string>
+    <string name="home_quick_network">Сеть</string>
+    <string name="home_quick_elements">Элементы</string>
+    <string name="home_quick_injector">Инжектор</string>
+    <string name="home_history_all">Все</string>
     <string name="home_empty_history">Здесь появятся последние посещения</string>
     <string name="home_engine">Поисковая система</string>
     <string name="home_pinned_empty">Закрепите любимые сайты здесь</string>
@@ -602,6 +610,7 @@
     <string name="settings_about_website">Веб-сайт</string>
     <string name="settings_about_contact">Связаться</string>
     <string name="settings_about_report">Сообщить об ошибке</string>
+    <string name="settings_about_report_hint">Поделиться диагностикой с разработчиком</string>
     <string name="settings_about_license">Лицензия: Apache-2.0</string>
     <string name="settings_about_oss">Открытый исходный код</string>
     <string name="settings_about_no_repo">URL репозитория не настроен</string>
@@ -759,6 +768,10 @@
     <string name="devtools_network">Сеть</string>
     <string name="devtools_elements">Элементы</string>
     <string name="devtools_injector">JS-инжектор</string>
+    <string name="devtools_storage">Хранилище</string>
+    <string name="devtools_dom_tree">Дерево DOM</string>
+    <string name="devtools_elements_refresh_hint">Обновите, чтобы исследовать текущую страницу.</string>
+    <string name="devtools_network_summary">Запросов: %1$d · %2$s</string>
     <string name="devtools_resize">Перетащите для изменения размера</string>
     <string name="devtools_opacity">Прозрачность</string>
     <string name="devtools_clear">Очистить</string>

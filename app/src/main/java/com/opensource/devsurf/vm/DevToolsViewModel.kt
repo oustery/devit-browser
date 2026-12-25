@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
  data class DomNode(val id: String, val tag: String, val text: String = "", val attributes: Map<String, String> = emptyMap(), val children: List<DomNode> = emptyList(), val childCount: Int = children.size)
  data class DomRow(val node: DomNode, val depth: Int, val open: Boolean, val closing: Boolean = false)
 
-enum class DevToolsTab { CONSOLE, NETWORK, ELEMENTS, INJECTOR }
+enum class DevToolsTab { CONSOLE, NETWORK, ELEMENTS, INJECTOR, STORAGE }
 
 class DevToolsViewModel(private val settings: AppSettings, private val repository: BrowserRepository, private val manager: WebViewTabManager, private val proxy: ProxyInterceptor) : ViewModel() {
     private val _console = MutableStateFlow<Map<String, List<ConsoleMessage>>>(emptyMap()); val console = _console.asStateFlow()
