@@ -937,6 +937,9 @@
     <string name="pt_metadata_only">Metadata only</string>
     <string name="pt_metadata_hint">Some details are unavailable from WebView. Refresh to re-GET.</string>
     <string name="pt_network_title">Network Lab</string>
+    <string name="pt_network_subtitle">HTTP and WebSocket traffic, export and resend</string>
+    <string name="pt_network_empty">Nothing captured yet</string>
+    <string name="pt_network_empty_hint">Open a site — its requests will appear here</string>
     <string name="pt_network_live">Live capture</string>
     <string name="pt_network_pause">Pause</string>
     <string name="pt_network_resume">Resume</string>
@@ -970,7 +973,6 @@
     <string name="pt_network_frames">WebSocket frames</string>
     <string name="pt_network_ws_sent">Sent</string>
     <string name="pt_network_ws_received">Received</string>
-    <string name="pt_network_empty">No captured requests</string>
     <string name="pt_network_tab">Tab</string>
     <string name="pt_network_all_tabs">All tabs</string>
     <string name="pt_network_current_tab">Current tab</string>

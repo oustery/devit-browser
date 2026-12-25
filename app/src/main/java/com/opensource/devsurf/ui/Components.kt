@@ -5,6 +5,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -66,10 +67,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.opensource.devsurf.R
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.filled.Info
 
 object AppIcons {
     val terminal = Icons.Filled.Terminal
@@ -92,12 +96,17 @@ object AppIcons {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun ScreenScaffold(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}, content: @Composable (PaddingValues) -> Unit) {
+@Composable fun ScreenScaffold(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}, subtitle: String? = null, content: @Composable (PaddingValues) -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) },
+                title = {
+                    Column {
+                        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        if (!subtitle.isNullOrBlank()) Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(AppIcons.back, stringResource(R.string.common_back)) } },
                 actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface, titleContentColor = MaterialTheme.colorScheme.onSurface)
@@ -132,8 +141,42 @@ object AppIcons {
     }
 }
 
-@Composable fun devSurfFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+/**
+ * DS.C.Chip — the pill chip from the reference screens (method tags, status codes, console
+ * filters). `selected` renders the tinted state; pass [onClick] to make it interactive.
+ */
+@Composable fun DevSurfChip(label: String, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, selected: Boolean = true, onClick: (() -> Unit)? = null, trailing: String? = null) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.heightIn(min = DS.Size.chipHeight).let { m -> if (onClick != null) m.clickable(onClick = onClick) else m },
+        shape = RoundedCornerShape(DS.Radius.pill),
+        color = if (selected) tint.copy(alpha = .16f) else colors.surfaceVariant,
+        border = BorderStroke(1.dp, if (selected) tint.copy(alpha = .85f) else colors.outline.copy(alpha = .7f))
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, color = if (selected) tint else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+            if (!trailing.isNullOrBlank()) Text(trailing, color = if (selected) tint else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** DS.C.EmptyState — centered icon in a tinted rounded square with a title and optional hint. */
+@Composable fun DevSurfEmptyState(icon: ImageVector, title: String, hint: String? = null, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier.fillMaxWidth().padding(horizontal = DS.Space.xxl, vertical = DS.Space.xl), horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(Modifier.size(56.dp), shape = RoundedCornerShape(DS.Radius.card), color = colors.surfaceVariant.copy(alpha = .75f), border = BorderStroke(1.dp, colors.outline.copy(alpha = .6f))) {
+            Box(contentAlignment = Alignment.Center) { Icon(icon, null, tint = colors.primary, modifier = Modifier.size(26.dp)) }
+        }
+        Spacer(Modifier.height(DS.Space.md))
+        Text(title, color = colors.onSurfaceVariant, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+        if (!hint.isNullOrBlank()) {
+            Spacer(Modifier.height(DS.Space.xs))
+            Text(hint, color = colors.onSurfaceVariant.copy(alpha = .85f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable fun devSurfFieldColors() = OutlinedTextFieldDefaults.colors(    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
     disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
     focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -193,16 +236,12 @@ object AppIcons {
     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .28f))
 }
 
-@Composable fun EmptyState(text: String) {
-    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-@Composable fun ConfirmationDialog(title: String, message: String = "", confirm: String = stringResource(R.string.common_confirm), onConfirm: () -> Unit, onDismiss: () -> Unit) { AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = { if (message.isNotBlank()) Text(message) }, confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }) }
-@Composable fun SelectionDialog(title: String, options: List<Pair<String, String>>, selected: String?, onSelect: (String) -> Unit, onDismiss: () -> Unit) { AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { options.forEach { (key, label) -> Row(Modifier.fillMaxWidth().clickable { onSelect(key); onDismiss() }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) { Text(label, color = if (key == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) } } } }, confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } }) }
+@Composable fun EmptyState(text: String) { DevSurfEmptyState(Icons.Filled.Info, text) }
+@Composable fun ConfirmationDialog(title: String, message: String = "", confirm: String = stringResource(R.string.common_confirm), onConfirm: () -> Unit, onDismiss: () -> Unit) { AlertDialog(onDismissRequest = onDismiss, shape = RoundedCornerShape(DS.Radius.card), containerColor = MaterialTheme.colorScheme.surface, title = { Text(title) }, text = { if (message.isNotBlank()) Text(message) }, confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }) }
+@Composable fun SelectionDialog(title: String, options: List<Pair<String, String>>, selected: String?, onSelect: (String) -> Unit, onDismiss: () -> Unit) { AlertDialog(onDismissRequest = onDismiss, shape = RoundedCornerShape(DS.Radius.card), containerColor = MaterialTheme.colorScheme.surface, title = { Text(title) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { options.forEach { (key, label) -> Row(Modifier.fillMaxWidth().clickable { onSelect(key); onDismiss() }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) { Text(label, color = if (key == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) } } } }, confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } }) }
 @Composable fun TextDialog(title: String, initial: String = "", label: String = "", onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var value by remember(initial) { mutableStateOf(initial) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = {
+    AlertDialog(onDismissRequest = onDismiss, shape = RoundedCornerShape(DS.Radius.card), containerColor = MaterialTheme.colorScheme.surface, title = { Text(title) }, text = {
         OutlinedTextField(value, { value = it }, label = { if (label.isNotBlank()) Text(label) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = devSurfFieldColors())
     }, confirmButton = { TextButton(onClick = { onConfirm(value); onDismiss() }) { Text(stringResource(R.string.common_save)) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } })
 }

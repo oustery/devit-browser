@@ -49,10 +49,136 @@ import org.koin.compose.koinInject
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import com.opensource.devsurf.core.CurlCodec
+import com.opensource.devsurf.core.NetworkRequest
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Surface
 
 @Composable fun ToolsHomeScreen(vm: AppViewModel) { ScreenScaffold(stringResource(R.string.pt_title), vm::closeOverlay) { p -> Column(Modifier.fillMaxSize().padding(p)) { SettingItem(stringResource(R.string.pt_network_lab), stringResource(R.string.pt_capture_scope), Icons.Filled.Cloud) { vm.openOverlay(Overlay.NetworkLab) }; SettingItem(stringResource(R.string.pt_storage), null, Icons.Filled.Storage) { vm.openOverlay(Overlay.Storage) }; SettingItem(stringResource(R.string.pt_overrides), null, Icons.Filled.Tune) { vm.openOverlay(Overlay.Overrides) }; SettingItem(stringResource(R.string.pt_api), null, Icons.Filled.Code) { vm.openOverlay(Overlay.ApiWorkbench) }; SettingItem(stringResource(R.string.pt_report), stringResource(R.string.pt_report_hint)) { vm.pushDialog(com.opensource.devsurf.vm.DialogState("report")) } } } }
 
-@Composable fun NetworkLabScreen(vm: AppViewModel) { val tools: ToolsViewModel = koinViewModel(); val repository: ToolsRepository = koinInject(); val active by vm.manager.active.collectAsState(); val network by vm.devtools.network.collectAsState(); val paused by vm.devtools.networkPaused.collectAsState(); val detail by vm.devtools.detail.collectAsState(); var query by remember { mutableStateOf("") }; var host by remember { mutableStateOf("") }; var method by remember { mutableStateOf("") }; var status by remember { mutableStateOf("") }; var type by remember { mutableStateOf("") }; var export by remember { mutableStateOf(false) }; var bodies by remember { mutableStateOf(false) }; var secrets by remember { mutableStateOf(false) }; var redact by remember { mutableStateOf(true) }; val context = LocalContext.current; val scope = rememberCoroutineScope(); ScreenScaffold(stringResource(R.string.pt_network_title), vm::closeOverlay) { p -> Column(Modifier.fillMaxSize().padding(p)) { Text(stringResource(R.string.pt_capture_scope), Modifier.padding(8.dp)); Text(stringResource(R.string.pt_capture_limited), Modifier.padding(horizontal = 8.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.secondary); Row(Modifier.fillMaxWidth().padding(8.dp)) { Button({ vm.devtools.setPaused(!paused) }) { Text(stringResource(if (paused) R.string.pt_network_resume else R.string.pt_network_pause)) }; TextButton({ vm.devtools.clearNetwork(active) }) { Text(stringResource(R.string.pt_network_clear)) }; TextButton({ export = true }) { Text(stringResource(R.string.pt_network_export_har)) }; TextButton({ val f = repository.exportFile("frames.json"); f.writeText(Json.stringify(network[active].orEmpty().filter { it.ws }.map { mapOf("url" to it.url, "timestamp" to it.timestamp, "sent" to it.reqBody, "received" to it.respBody) })); shareFile(context, f) }) { Text(stringResource(R.string.pt_network_export_frames)) } }; OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.pt_network_search)) }, modifier = Modifier.fillMaxWidth().padding(8.dp)); Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) { OutlinedTextField(host, { host = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.pt_network_host)) }, singleLine = true); OutlinedTextField(method, { method = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.pt_network_method)) }, singleLine = true); OutlinedTextField(status, { status = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.pt_network_status)) }, singleLine = true); OutlinedTextField(type, { type = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.pt_network_type)) }, singleLine = true) }; LazyColumn(Modifier.weight(1f)) { items(network[active].orEmpty().filter { (query.isBlank() || it.url.contains(query, true)) && (host.isBlank() || WebViewUrlResolver.host(it.url).contains(host, true)) && (method.isBlank() || it.method.contains(method, true)) && (status.isBlank() || it.status.toString().contains(status)) && (type.isBlank() || it.type.contains(type, true)) }, key = { it.id }) { r -> NetworkRow(r) { vm.devtools.selectRequest(r) } } }; if (detail != null) { Row { TextButton({ tools.importNetwork(detail!!); vm.openOverlay(Overlay.ApiWorkbench) }) { Text(stringResource(R.string.pt_network_edit_resend)) }; TextButton({ tools.importNetwork(detail!!); vm.openOverlay(Overlay.ApiWorkbench) }) { Text(stringResource(R.string.pt_network_open_workbench)) }; TextButton({ vm.devtools.fetchDetails(detail!!) }) { Text(stringResource(R.string.pt_network_refresh)) } }; NetworkDetail(vm, detail!!) } } }; if (export) androidx.compose.material3.AlertDialog(onDismissRequest = { export = false }, title = { Text(stringResource(R.string.pt_network_export_har)) }, text = { Column { SettingToggle(stringResource(R.string.pt_network_include_bodies), bodies) { bodies = it }; SettingToggle(stringResource(R.string.pt_network_include_cookie), secrets) { secrets = it }; SettingToggle(stringResource(R.string.pt_network_redact), redact) { redact = it }; Text(stringResource(R.string.pt_network_redact_hint)) } }, confirmButton = { TextButton({ val f = repository.exportFile("network.har"); f.writeText(HarExporter.generate(network[active].orEmpty(), bodies, secrets, redact)); shareFile(context, f); export = false }) { Text(stringResource(R.string.common_export)) } }, dismissButton = { TextButton({ export = false }) { Text(stringResource(R.string.common_cancel)) } }) }
+@Composable fun NetworkLabScreen(vm: AppViewModel) {
+    val tools: ToolsViewModel = koinViewModel(); val repository: ToolsRepository = koinInject()
+    val active by vm.manager.active.collectAsState(); val network by vm.devtools.network.collectAsState(); val paused by vm.devtools.networkPaused.collectAsState(); val detail by vm.devtools.detail.collectAsState()
+    var query by remember { mutableStateOf("") }; var wsTab by remember { mutableStateOf(false) }; var filtersOpen by remember { mutableStateOf(false) }
+    var host by remember { mutableStateOf("") }; var method by remember { mutableStateOf("") }; var status by remember { mutableStateOf("") }; var type by remember { mutableStateOf("") }
+    var export by remember { mutableStateOf(false) }; var bodies by remember { mutableStateOf(false) }; var secrets by remember { mutableStateOf(false) }; var redact by remember { mutableStateOf(true) }
+    val context = LocalContext.current; val colors = MaterialTheme.colorScheme
+    val all = network[active].orEmpty()
+    val origin = WebViewUrlResolver.origin(vm.manager.state()?.observableUrl?.value ?: "")
+    fun match(r: NetworkRequest) = (query.isBlank() || r.url.contains(query, true) || r.method.contains(query, true)) &&
+        (host.isBlank() || WebViewUrlResolver.host(r.url).contains(host, true)) &&
+        (method.isBlank() || r.method.contains(method, true)) &&
+        (status.isBlank() || r.status.toString().contains(status)) &&
+        (type.isBlank() || r.type.contains(type, true))
+    val shown = all.filter { (wsTab == it.ws) && match(it) }
+    val httpCount = all.count { !it.ws }; val wsCount = all.count { it.ws }
+    ScreenScaffold(stringResource(R.string.pt_network_title), vm::closeOverlay, subtitle = stringResource(R.string.pt_network_subtitle), actions = {
+        IconButton({ vm.devtools.setPaused(!paused) }, Modifier.size(DS.Size.iconButton)) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, stringResource(if (paused) R.string.pt_network_resume else R.string.pt_network_pause), tint = if (paused) DevSurfColors.Success else colors.onSurfaceVariant, modifier = Modifier.size(DS.Size.icon)) }
+        IconButton({ vm.devtools.clearNetwork(active) }, Modifier.size(DS.Size.iconButton)) { Icon(Icons.Filled.Delete, stringResource(R.string.pt_network_clear), tint = colors.onSurfaceVariant, modifier = Modifier.size(DS.Size.icon)) }
+        IconButton({ export = true }, Modifier.size(DS.Size.iconButton)) { Icon(Icons.Filled.Download, stringResource(R.string.pt_network_export_har), tint = colors.onSurfaceVariant, modifier = Modifier.size(DS.Size.icon)) }
+    }) { p ->
+        Column(Modifier.fillMaxSize().padding(p)) {
+            // Reference layout: two tab cards with live capture counts (HTTP / WebSocket).
+            Row(Modifier.fillMaxWidth().padding(horizontal = DS.Space.md, vertical = DS.Space.sm), horizontalArrangement = Arrangement.spacedBy(DS.Space.sm)) {
+                NetworkLabTab("HTTP", httpCount, !wsTab, Modifier.weight(1f)) { wsTab = false }
+                NetworkLabTab("WebSocket", wsCount, wsTab, Modifier.weight(1f)) { wsTab = true }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = DS.Space.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.sm)) {
+                OutlinedTextField(query, { query = it }, Modifier.weight(1f), placeholder = { Text(stringResource(R.string.pt_network_search), maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Filled.Search, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(DS.Size.icon)) }, singleLine = true, shape = RoundedCornerShape(DS.Radius.chip), colors = devSurfFieldColors())
+                IconButton({ filtersOpen = !filtersOpen }, Modifier.size(DS.Size.iconButton)) { Icon(Icons.Filled.Tune, stringResource(R.string.pt_network_filters), tint = if (filtersOpen || host.isNotBlank() || method.isNotBlank() || status.isNotBlank() || type.isNotBlank()) colors.primary else colors.onSurfaceVariant, modifier = Modifier.size(DS.Size.icon)) }
+            }
+            if (filtersOpen) Row(Modifier.fillMaxWidth().padding(horizontal = DS.Space.md, vertical = DS.Space.sm), horizontalArrangement = Arrangement.spacedBy(DS.Space.sm)) {
+                OutlinedTextField(host, { host = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.pt_network_host), maxLines = 1) }, singleLine = true, shape = RoundedCornerShape(DS.Radius.chip), textStyle = MaterialTheme.typography.bodySmall, colors = devSurfFieldColors())
+                OutlinedTextField(method, { method = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.pt_network_method), maxLines = 1) }, singleLine = true, shape = RoundedCornerShape(DS.Radius.chip), textStyle = MaterialTheme.typography.bodySmall, colors = devSurfFieldColors())
+                OutlinedTextField(status, { status = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.pt_network_status), maxLines = 1) }, singleLine = true, shape = RoundedCornerShape(DS.Radius.chip), textStyle = MaterialTheme.typography.bodySmall, colors = devSurfFieldColors())
+                OutlinedTextField(type, { type = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.pt_network_type), maxLines = 1) }, singleLine = true, shape = RoundedCornerShape(DS.Radius.chip), textStyle = MaterialTheme.typography.bodySmall, colors = devSurfFieldColors())
+            }
+            if (origin.isNotBlank()) Row(Modifier.fillMaxWidth().padding(horizontal = DS.Space.md, vertical = DS.Space.xs), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Language, null, Modifier.size(DS.Size.iconSm), tint = colors.onSurfaceVariant)
+                Text(origin, Modifier.padding(start = DS.Space.xs), color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+            }
+            if (shown.isEmpty()) DevSurfEmptyState(Icons.Filled.Sync, stringResource(R.string.pt_network_empty), if (wsTab) "WebSocket" else stringResource(R.string.pt_network_empty_hint), Modifier.weight(1f))
+            else LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = DS.Space.xs)) {
+                items(shown, key = { it.id }) { r ->
+                    NetworkLabCard(r, onDetails = { vm.devtools.selectRequest(r) }, onResend = { tools.importNetwork(r); vm.openOverlay(Overlay.ApiWorkbench) }, onCopy = { vm.manager.current()?.copy(CurlCodec.toCurl(com.opensource.devsurf.core.ApiRequest(r.method, r.url, r.reqHeaders, r.reqBody))) })
+                }
+            }
+            if (detail != null) { Row(Modifier.fillMaxWidth().padding(horizontal = DS.Space.md, vertical = DS.Space.xs), horizontalArrangement = Arrangement.spacedBy(DS.Space.sm)) { TextButton({ tools.importNetwork(detail!!); vm.openOverlay(Overlay.ApiWorkbench) }) { Text(stringResource(R.string.pt_network_edit_resend)) }; TextButton({ vm.devtools.fetchDetails(detail!!) }) { Text(stringResource(R.string.pt_network_refresh)) } }; NetworkDetail(vm, detail!!) }
+        }
+    }; if (export) androidx.compose.material3.AlertDialog(onDismissRequest = { export = false }, shape = RoundedCornerShape(DS.Radius.card), containerColor = colors.surface, title = { Text(stringResource(R.string.pt_network_export_har)) }, text = { Column { SettingToggle(stringResource(R.string.pt_network_include_bodies), bodies) { bodies = it }; SettingToggle(stringResource(R.string.pt_network_include_cookie), secrets) { secrets = it }; SettingToggle(stringResource(R.string.pt_network_redact), redact) { redact = it }; Text(stringResource(R.string.pt_network_redact_hint)) } }, confirmButton = { TextButton({ val f = repository.exportFile("network.har"); f.writeText(HarExporter.generate(network[active].orEmpty(), bodies, secrets, redact)); shareFile(context, f); export = false }) { Text(stringResource(R.string.common_export)) } }, dismissButton = { TextButton({ export = false }) { Text(stringResource(R.string.common_cancel)) } }) }
+
+@Composable private fun NetworkLabTab(label: String, count: Int, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier.clickable(onClick = onClick), shape = RoundedCornerShape(DS.Radius.chip), color = if (selected) colors.primary.copy(alpha = .1f) else colors.surfaceVariant.copy(alpha = .5f), border = BorderStroke(1.dp, if (selected) colors.primary.copy(alpha = .6f) else colors.outline.copy(alpha = .5f))) {
+        Column(Modifier.fillMaxWidth().padding(vertical = DS.Space.sm), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(label, color = if (selected) colors.primary else colors.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
+                Text("\u00b7 $count", color = if (selected) colors.primary else colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
+            }
+            Spacer(Modifier.height(DS.Space.xs))
+            Box(Modifier.width(44.dp).height(3.dp).background(if (selected) colors.primary else Color.Transparent, RoundedCornerShape(2.dp)))
+        }
+    }
+}
+
+/** Reference card: method/status chips, duration, mono path, muted meta, kebab actions. */
+@Composable private fun NetworkLabCard(request: NetworkRequest, onDetails: () -> Unit, onResend: () -> Unit, onCopy: () -> Unit) {
+    val colors = MaterialTheme.colorScheme; var menu by remember { mutableStateOf(false) }
+    val host = WebViewUrlResolver.host(request.url)
+    val path = runCatching { val uri = java.net.URI(request.url); ((uri.path ?: "") + if (uri.rawQuery != null) "?${uri.rawQuery}" else "").ifBlank { request.url } }.getOrDefault(request.url)
+    val meta = buildList {
+        if (host.isNotBlank()) add(host)
+        if (request.ws) add("WebSocket")
+        if (request.initiator == "webview") add(stringResource(R.string.devtools_network_metadata))
+        if (request.fromCache) add(stringResource(R.string.devtools_network_from_cache))
+        if (request.failed) add(stringResource(R.string.devtools_network_failed))
+    }.joinToString(" \u00b7 ")
+    Surface(Modifier.fillMaxWidth().padding(horizontal = DS.Space.md, vertical = DS.Space.xs).clickable(onClick = onDetails), shape = RoundedCornerShape(DS.Radius.chip), color = colors.surface, border = BorderStroke(1.dp, colors.outline.copy(alpha = .55f))) {
+        Column(Modifier.padding(horizontal = DS.Space.md, vertical = DS.Space.md)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DS.Space.sm)) {
+                DevSurfChip(request.method.ifBlank { "GET" }, devSurfMethodColor(request.method))
+                DevSurfChip(if (request.status == 0) "\u2014" else request.status.toString(), devSurfStatusColor(request.status))
+                if (request.duration > 0) Text("${request.duration} ms", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.weight(1f))
+                Box {
+                    IconButton({ menu = true }, Modifier.size(DS.Size.iconButton)) { Icon(Icons.Filled.MoreVert, stringResource(R.string.common_options), tint = colors.onSurfaceVariant, modifier = Modifier.size(DS.Size.icon)) }
+                    DropdownMenu(menu, { menu = false }, shape = RoundedCornerShape(DS.Radius.card), containerColor = colors.surface) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.devtools_network_details)) }, onClick = { menu = false; onDetails() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.pt_network_edit_resend)) }, onClick = { menu = false; onResend() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.devtools_network_copy_curl)) }, onClick = { menu = false; onCopy() })
+                    }
+                }
+            }
+            Text(path, Modifier.padding(top = DS.Space.xs), color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+            if (meta.isNotBlank()) Text(meta, Modifier.padding(top = DS.Space.xxs), color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
 
 @Composable fun StorageScreen(vm: AppViewModel) {
     ScreenScaffold(stringResource(R.string.pt_storage_title), vm::closeOverlay) { padding -> StoragePanel(vm, Modifier.padding(padding)) }

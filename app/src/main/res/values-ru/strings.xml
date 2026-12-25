@@ -942,7 +942,6 @@
     <string name="pt_network_resume">Продолжить</string>
     <string name="pt_network_paused">Захват приостановлен</string>
     <string name="pt_network_clear">Очистить</string>
-    <string name="pt_network_filters">Фильтры</string>
     <string name="pt_network_host">Хост</string>
     <string name="pt_network_method">Метод</string>
     <string name="pt_network_status">Статус</string>
@@ -971,6 +970,9 @@
     <string name="pt_network_ws_sent">Отправлено</string>
     <string name="pt_network_ws_received">Получено</string>
     <string name="pt_network_empty">Нет захваченных запросов</string>
+    <string name="pt_network_subtitle">HTTP и WebSocket, экспорт и повторная отправка</string>
+    <string name="pt_network_empty_hint">Откройте сайт — здесь появятся запросы</string>
+    <string name="pt_network_filters">Фильтры</string>
     <string name="pt_network_tab">Вкладка</string>
     <string name="pt_network_all_tabs">Все вкладки</string>
     <string name="pt_network_current_tab">Текущая вкладка</string>
