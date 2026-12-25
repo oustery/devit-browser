@@ -8,9 +8,9 @@ log="${RUNNER_TEMP:-/tmp}/devsurf-gradle-$label.log"
 status=$?
 cat "$log"
 if [ "$status" -ne 0 ]; then
-  errors=$(grep -E '^e:|^error:|^FAILURE:|^\* What went wrong:' "$log" | head -n 80 || true)
-  if [ -z "$errors" ]; then errors=$(tail -n 35 "$log"); fi
-  summary=$(printf '%s\n' "$errors" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e ':a;N;$!ba;s/\n/%0A/g')
+  errors=$(grep -E '^e:|^error:|Error:|Warning:|Lint found|^FAILURE:|^\* What went wrong:|^> ' "$log" | head -n 80 || true)
+  tail_output=$(tail -n 60 "$log")
+  summary=$(printf '%s\n%s\n' "$errors" "$tail_output" | awk '!seen[$0]++' | sed -e 's/%/%25/g' -e 's/\r/%0D/g' -e ':a;N;$!ba;s/\n/%0A/g')
   printf '::error::%s\n' "$summary"
 fi
 exit "$status"
