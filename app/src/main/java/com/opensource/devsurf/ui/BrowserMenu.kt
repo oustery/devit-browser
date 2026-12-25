@@ -3,7 +3,6 @@ package com.opensource.devsurf.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,16 +75,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
     val wv = vm.manager.current()
     val eruda = wv?.erudaOn == true
     var zoom by remember { mutableStateOf(false) }
+    val menuScroll = rememberScrollState()
     val colors = MaterialTheme.colorScheme
     fun close(action: () -> Unit) { vm.setMenu(false); action() }
 
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = { vm.setMenu(false) },
-        // Scrollable content: on narrow/long-locale screens the menu exceeds the panel limit and
-        // the bottom items (Скачать, Выход) would otherwise be unreachable.
-        modifier = Modifier.width(268.dp).heightIn(max = 660.dp).verticalScroll(rememberScrollState()),
+        // M3 1.3.2: scrolling must go through the scrollState parameter. A verticalScroll() on
+        // the modifier is measured with infinite height constraints inside the popup and crashes.
+        modifier = Modifier.width(268.dp).heightIn(max = 660.dp),
         offset = DpOffset((-8).dp, 8.dp),
+        scrollState = menuScroll,
         shape = RoundedCornerShape(24.dp),
         containerColor = colors.surface,
         tonalElevation = 0.dp,

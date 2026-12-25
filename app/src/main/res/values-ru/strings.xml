@@ -622,6 +622,8 @@
     <string name="settings_about_no_email">Адрес не настроен; используйте диалог отправки</string>
     <string name="settings_about_tools">Инструменты разработчика</string>
     <string name="settings_about_no_tracking">Без отслеживания и аналитики</string>
+    <string name="settings_about_crash">Отправить лог последнего сбоя</string>
+    <string name="settings_about_crash_hint">Текстовый файл с деталями последней ошибки</string>
     <string name="settings_about_local">Все данные остаются на устройстве</string>
     <string name="settings_background_playback">Фоновое воспроизведение</string>
     <string name="settings_storage">Хранилище</string>

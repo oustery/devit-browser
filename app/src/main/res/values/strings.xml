@@ -622,6 +622,8 @@
     <string name="settings_about_no_email">No email address configured; use the share dialog</string>
     <string name="settings_about_tools">Developer tools</string>
     <string name="settings_about_no_tracking">No tracking or analytics</string>
+    <string name="settings_about_crash">Send last crash log</string>
+    <string name="settings_about_crash_hint">Text file with the details of the last error</string>
     <string name="settings_about_local">All data stays on this device</string>
     <string name="settings_background_playback">Background playback</string>
     <string name="settings_storage">Storage</string>
